@@ -1,0 +1,146 @@
+import { Suspense, type ReactNode } from 'react'
+import { NavLink, Outlet } from 'react-router'
+import { motion } from 'motion/react'
+import { Plus, WifiOff } from 'lucide-react'
+import { NAV_ITEMS } from './nav'
+import { Wordmark } from '@/components/brand/Logo'
+import { useUI } from '@/app/ui'
+import { useAuth } from '@/app/auth'
+import { useOnline } from '@/hooks/useOnline'
+import { cn } from '@/lib/utils'
+import { PageSkeleton } from '@/components/common/States'
+
+export function AppShell({ children }: { children?: ReactNode }) {
+  return (
+    <div className="min-h-dvh md:pl-64">
+      <Sidebar />
+      <main className="mx-auto w-full max-w-3xl px-4 pt-safe pb-36 sm:px-6 md:px-10 md:pb-16">
+        <OfflineBanner />
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Fab />
+      <BottomNav />
+      {children}
+    </div>
+  )
+}
+
+function Sidebar() {
+  const { user } = useAuth()
+  return (
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card/60 px-4 py-6 backdrop-blur md:flex">
+      <div className="px-2">
+        <Wordmark />
+      </div>
+      <nav aria-label="Principal" className="mt-8 flex flex-col gap-1">
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            end={item.end}
+            className={({ isActive }) =>
+              cn(
+                'relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
+                isActive && 'text-foreground',
+              )
+            }
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <motion.span
+                    layoutId="sidebar-active"
+                    className="absolute inset-0 rounded-xl bg-accent shadow-soft"
+                    transition={{ type: 'spring', stiffness: 500, damping: 40 }}
+                  />
+                )}
+                <item.icon className="relative size-[18px]" aria-hidden />
+                <span className="relative">{item.label}</span>
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="mt-auto truncate px-3 text-xs text-muted-foreground" title={user?.email ?? ''}>
+        {user?.email}
+      </div>
+    </aside>
+  )
+}
+
+function BottomNav() {
+  return (
+    <nav
+      aria-label="Principal"
+      className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/85 pb-safe backdrop-blur-xl md:hidden"
+    >
+      <ul className="mx-auto grid max-w-md grid-cols-5">
+        {NAV_ITEMS.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cn(
+                  'flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors',
+                  isActive && 'text-foreground',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className="relative flex h-7 w-12 items-center justify-center">
+                    {isActive && (
+                      <motion.span
+                        layoutId="bottom-active"
+                        className="absolute inset-0 rounded-full bg-income-soft"
+                        transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                      />
+                    )}
+                    <item.icon
+                      className={cn('relative size-5', isActive && 'text-income-strong')}
+                      strokeWidth={isActive ? 2.25 : 1.75}
+                      aria-hidden
+                    />
+                  </span>
+                  {item.label}
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+
+function Fab() {
+  const { openQuickAdd } = useUI()
+  return (
+    <motion.button
+      type="button"
+      onClick={() => openQuickAdd()}
+      aria-label="Novo lançamento"
+      whileTap={{ scale: 0.92 }}
+      className="fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+76px)] z-40 flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lift md:right-8 md:bottom-8"
+    >
+      <Plus className="size-6" strokeWidth={2.25} aria-hidden />
+    </motion.button>
+  )
+}
+
+function OfflineBanner() {
+  const online = useOnline()
+  if (online) return null
+  return (
+    <div
+      role="status"
+      className="sticky top-2 z-20 mx-auto mt-3 flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning-soft px-4 py-2 text-xs font-medium text-warning-strong shadow-soft"
+    >
+      <WifiOff className="size-3.5" aria-hidden />
+      Você está offline — mostrando os últimos dados salvos
+    </div>
+  )
+}
