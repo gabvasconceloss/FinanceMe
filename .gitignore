@@ -15,3 +15,6 @@ seed_dados.json
 
 # editor
 .vscode/
+
+# vercel (link local do projeto)
+.vercel

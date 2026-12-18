@@ -1,0 +1,11 @@
+# Nunca enviar para a Vercel: dados pessoais e segredos locais.
+# As variáveis do Firebase ficam cadastradas no painel da Vercel.
+.env
+.env.*
+!.env.example
+seed_dados.json
+Controle_Financeiro_*.xlsx
+*.xlsx
+node_modules
+dist
+.vscode
