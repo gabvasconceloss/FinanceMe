@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './app/auth'
-import { isSupabaseConfigured } from './lib/supabase'
+import { isFirebaseConfigured } from './lib/firebase'
 import { AppShell } from './components/layout/AppShell'
 import { PageSkeleton } from './components/common/States'
 import LoginPage from './pages/LoginPage'
@@ -14,16 +14,16 @@ const SummaryPage = lazy(() => import('./pages/SummaryPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 
 export function App() {
-  const { session, loading } = useAuth()
+  const { user, loading } = useAuth()
 
-  if (!isSupabaseConfigured) return <SetupMissingPage />
+  if (!isFirebaseConfigured) return <SetupMissingPage />
   if (loading)
     return (
       <div className="mx-auto max-w-3xl px-4">
         <PageSkeleton />
       </div>
     )
-  if (!session) {
+  if (!user) {
     return (
       <Routes>
         <Route path="*" element={<LoginPage />} />

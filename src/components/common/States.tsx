@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { friendlyError } from '@/lib/supabase'
+import { friendlyError } from '@/lib/firebase'
 import { cn } from '@/lib/utils'
 
 export function PageSkeleton() {

@@ -8,7 +8,8 @@ import { LogoMark } from '@/components/brand/Logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { friendlyError, supabase } from '@/lib/supabase'
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth'
+import { auth, friendlyError } from '@/lib/firebase'
 
 const schema = z.object({
   email: z.email('Informe um e-mail válido'),
@@ -17,27 +18,37 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [showPassword, setShowPassword] = useState(false)
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; text: string } | null>(null)
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setMessage(null)
-    if (mode === 'signin') {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) setMessage({ kind: 'error', text: friendlyError(error) })
-    } else {
-      const { data, error } = await supabase.auth.signUp({ email, password })
-      if (error) setMessage({ kind: 'error', text: friendlyError(error) })
-      else if (!data.session)
-        setMessage({ kind: 'info', text: 'Conta criada! Confirme pelo link enviado ao seu e-mail e depois entre.' })
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password)
+    } catch (error) {
+      setMessage({ kind: 'error', text: friendlyError(error) })
     }
   })
+
+  async function resetPassword() {
+    const email = getValues('email')?.trim()
+    if (!email) {
+      setMessage({ kind: 'error', text: 'Digite seu e-mail acima e toque de novo em “Esqueci minha senha”.' })
+      return
+    }
+    try {
+      await sendPasswordResetEmail(auth, email)
+      setMessage({ kind: 'info', text: 'Se esse e-mail tiver conta, você vai receber um link para criar uma nova senha.' })
+    } catch (error) {
+      setMessage({ kind: 'error', text: friendlyError(error) })
+    }
+  }
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-5 py-10">
@@ -84,7 +95,7 @@ export default function LoginPage() {
               <Input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                autoComplete="current-password"
                 className="pr-12"
                 aria-invalid={!!errors.password}
                 aria-describedby={errors.password ? 'password-error' : undefined}
@@ -121,21 +132,17 @@ export default function LoginPage() {
 
           <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
             {isSubmitting && <LoaderCircle className="animate-spin" aria-hidden />}
-            {mode === 'signin' ? 'Entrar' : 'Criar conta'}
+            Entrar
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-muted-foreground">
-          {mode === 'signin' ? 'Primeiro acesso?' : 'Já tem conta?'}{' '}
+        <p className="mt-4 text-center">
           <button
             type="button"
-            className="inline-flex min-h-11 items-center font-medium text-foreground underline-offset-4 hover:underline"
-            onClick={() => {
-              setMode(mode === 'signin' ? 'signup' : 'signin')
-              setMessage(null)
-            }}
+            onClick={() => void resetPassword()}
+            className="inline-flex min-h-11 items-center text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
-            {mode === 'signin' ? 'Criar conta' : 'Entrar'}
+            Esqueci minha senha
           </button>
         </p>
       </motion.div>

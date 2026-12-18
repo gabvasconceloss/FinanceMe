@@ -179,7 +179,7 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
       : [...chips.slice(0, CHIP_LIMIT), ...chips.slice(CHIP_LIMIT).filter((c) => c.id === selectedId)]
   const hiddenChips = chips.length - visibleChips.length
 
-  async function createChip() {
+  function createChip() {
     const name = newName?.trim()
     if (!name) return
     const existing = (income ? people : accounts).find((x) => nameKey(x.name) === nameKey(name))
@@ -189,24 +189,21 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
       return
     }
     const id = crypto.randomUUID()
-    try {
-      if (income) {
-        await savePerson.mutateAsync({ id, name, color: pickColor(PERSON_COLORS, people.length), archived: false, phone: null })
-      } else {
-        await saveAccount.mutateAsync({
-          id,
-          name,
-          kind: accountKind(name),
-          color: pickColor(ACCOUNT_COLORS, accounts.length),
-          due_day: null,
-          archived: false,
-        })
-      }
-      select(id)
-      setNewName(null)
-    } catch {
-      /* toast já mostrado pelo hook */
+    // não espera o servidor: o Firestore grava local na hora (funciona offline)
+    if (income) {
+      savePerson.mutate({ id, name, color: pickColor(PERSON_COLORS, people.length), archived: false, phone: null })
+    } else {
+      saveAccount.mutate({
+        id,
+        name,
+        kind: accountKind(name),
+        color: pickColor(ACCOUNT_COLORS, accounts.length),
+        due_day: null,
+        archived: false,
+      })
     }
+    select(id)
+    setNewName(null)
   }
 
   function select(id: string | null) {
@@ -466,12 +463,12 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault()
-                      void createChip()
+                      createChip()
                     }
                     if (e.key === 'Escape') setNewName(null)
                   }}
                 />
-                <Button type="button" onClick={() => void createChip()} disabled={!newName.trim()}>
+                <Button type="button" onClick={() => createChip()} disabled={!newName.trim()}>
                   Adicionar
                 </Button>
                 <Button type="button" variant="ghost" size="icon" aria-label="Cancelar" onClick={() => setNewName(null)}>

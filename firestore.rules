@@ -1,0 +1,79 @@
+rules_version = '2';
+
+// Caixa — regras de segurança do Firestore
+// Cada usuário só lê e grava dentro de users/{seu uid}. Nada fora disso é acessível.
+// Cole este arquivo em: Firebase console → Firestore Database → Regras → Publicar
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isMonth(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-01$');
+    }
+
+    function isDateOrNull(v) {
+      return v == null || (v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function isMoneyOrNull(v) {
+      return v == null || v is number;
+    }
+
+    function isColor(v) {
+      return v is string && v.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function validEntry(d) {
+      return d.type in ['receita', 'despesa']
+        && isMonth(d.month)
+        && d.description is string && d.description.size() <= 200
+        && isMoneyOrNull(d.get('amount', null))
+        && d.status in ['pendente', 'parcial', 'concluido']
+        && d.settled_amount is number
+        && isDateOrNull(d.get('settled_at', null))
+        && isDateOrNull(d.get('due_date', null))
+        && (d.get('notes', null) == null || (d.notes is string && d.notes.size() <= 1000));
+    }
+
+    function validPerson(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80 && isColor(d.color);
+    }
+
+    function validAccount(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.kind in ['cartao', 'emprestimo', 'outro'] && isColor(d.color)
+        && (d.get('due_day', null) == null || (d.due_day is int && d.due_day >= 1 && d.due_day <= 31));
+    }
+
+    function validSeries(d) {
+      return d.kind in ['parcelamento', 'recorrente'] && d.type in ['receita', 'despesa'] && isMonth(d.start_month);
+    }
+
+    match /users/{uid} {
+      match /entries/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validEntry(request.resource.data);
+      }
+      match /people/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validPerson(request.resource.data);
+      }
+      match /accounts/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validAccount(request.resource.data);
+      }
+      match /series/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validSeries(request.resource.data);
+      }
+    }
+
+    // todo o resto: fechado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

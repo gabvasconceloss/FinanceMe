@@ -3,20 +3,31 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { toast } from 'sonner'
 import * as api from './api'
 import { QK } from './api'
-import { friendlyError } from '@/lib/supabase'
+import { friendlyError } from '@/lib/firebase'
 import type { Account, Entry, NewEntry, Person, Series } from '@/domain/types'
 import { extendRecurring } from '@/domain/installments'
 import { currentMonthKey } from '@/domain/months'
 
 // ───────────── consultas ─────────────
 // Os dados de um uso pessoal são pequenos (centenas de linhas/ano): carregamos tudo
-// de uma vez e derivamos meses, pessoas e faturas no front. Isso também deixa o
-// cache offline completo.
+// de uma vez (com atualização em tempo real) e derivamos meses, pessoas e faturas no front.
 
-export const useEntries = () => useQuery({ queryKey: QK.entries, queryFn: api.fetchEntries })
-export const usePeople = () => useQuery({ queryKey: QK.people, queryFn: api.fetchPeople })
-export const useAccounts = () => useQuery({ queryKey: QK.accounts, queryFn: api.fetchAccounts })
-export const useSeries = () => useQuery({ queryKey: QK.series, queryFn: api.fetchSeries })
+function useLive<T>(name: api.CollectionName) {
+  const qc = useQueryClient()
+  return useQuery<T[]>({
+    queryKey: [name],
+    queryFn: () => api.liveCollection<T>(name, qc),
+    // a assinatura em tempo real mantém os dados sempre frescos
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  })
+}
+
+export const useEntries = () => useLive<Entry>('entries')
+export const usePeople = () => useLive<Person>('people')
+export const useAccounts = () => useLive<Account>('accounts')
+export const useSeries = () => useLive<Series>('series')
 
 export function usePeopleMap() {
   const { data } = usePeople()
@@ -30,12 +41,12 @@ export function useAccountsMap() {
 
 // ───────────── mutações otimistas ─────────────
 
+// O Firestore aplica a gravação no cache local na hora (e a guarda no aparelho se estiver
+// offline), então a tela já reflete a mudança pelo listener. O "otimista" abaixo só deixa
+// a resposta ainda mais imediata; em caso de erro, desfazemos.
+// networkMode "always": a gravação vai para o cache local mesmo sem internet.
 const ENTRY_MUTATION = ['entries-mutation']
-
-/** Só refaz a busca quando não há outra mutação em andamento (evita "pular" o otimista) */
-function settle(qc: QueryClient, key: readonly unknown[]) {
-  if (qc.isMutating({ mutationKey: ENTRY_MUTATION }) <= 1) void qc.invalidateQueries({ queryKey: key })
-}
+const ALWAYS = 'always' as const
 
 async function snapshot<T>(qc: QueryClient, key: readonly unknown[]) {
   await qc.cancelQueries({ queryKey: key })
@@ -51,6 +62,7 @@ export function useUpdateEntry() {
   const qc = useQueryClient()
   return useMutation({
     mutationKey: ENTRY_MUTATION,
+    networkMode: ALWAYS,
     mutationFn: ({ id, patch }: { id: string; patch: Partial<Entry> }) => api.updateEntry(id, patch),
     onMutate: async ({ id, patch }) => {
       const prev = await snapshot<Entry[]>(qc, QK.entries)
@@ -58,7 +70,6 @@ export function useUpdateEntry() {
       return { prev }
     },
     onError: (err, _v, ctx) => onFail(qc, QK.entries, ctx?.prev, err),
-    onSettled: () => settle(qc, QK.entries),
   })
 }
 
@@ -67,6 +78,7 @@ export function useUpdateEntriesBatch() {
   const qc = useQueryClient()
   return useMutation({
     mutationKey: ENTRY_MUTATION,
+    networkMode: ALWAYS,
     mutationFn: async (items: { id: string; patch: Partial<Entry> }[]) => {
       for (const it of items) await api.updateEntry(it.id, it.patch)
     },
@@ -77,7 +89,6 @@ export function useUpdateEntriesBatch() {
       return { prev }
     },
     onError: (err, _v, ctx) => onFail(qc, QK.entries, ctx?.prev, err),
-    onSettled: () => settle(qc, QK.entries),
   })
 }
 
@@ -85,6 +96,7 @@ export function useInsertEntries() {
   const qc = useQueryClient()
   return useMutation({
     mutationKey: ENTRY_MUTATION,
+    networkMode: ALWAYS,
     mutationFn: async ({ entries, series }: { entries: (NewEntry & { id: string })[]; series?: Partial<Series>[] }) => {
       if (series?.length) await api.upsertSeries(series)
       return api.insertEntries(entries)
@@ -100,10 +112,6 @@ export function useInsertEntries() {
       return { prev }
     },
     onError: (err, _v, ctx) => onFail(qc, QK.entries, ctx?.prev, err),
-    onSettled: (_d, _e, vars) => {
-      settle(qc, QK.entries)
-      if (vars.series?.length) void qc.invalidateQueries({ queryKey: QK.series })
-    },
   })
 }
 
@@ -111,6 +119,7 @@ export function useDeleteEntries() {
   const qc = useQueryClient()
   return useMutation({
     mutationKey: ENTRY_MUTATION,
+    networkMode: ALWAYS,
     mutationFn: (ids: string[]) => api.deleteEntries(ids),
     onMutate: async (ids) => {
       const prev = await snapshot<Entry[]>(qc, QK.entries)
@@ -119,13 +128,13 @@ export function useDeleteEntries() {
       return { prev }
     },
     onError: (err, _v, ctx) => onFail(qc, QK.entries, ctx?.prev, err),
-    onSettled: () => settle(qc, QK.entries),
   })
 }
 
 export function useSavePerson() {
   const qc = useQueryClient()
   return useMutation({
+    networkMode: ALWAYS,
     mutationFn: async (p: Partial<Person> & { name: string }) => (await api.upsertPeople([p]))[0],
     onMutate: async (p) => {
       const prev = await snapshot<Person[]>(qc, QK.people)
@@ -138,13 +147,13 @@ export function useSavePerson() {
       return { prev }
     },
     onError: (err, _v, ctx) => onFail(qc, QK.people, ctx?.prev, friendlyUnique(err, 'pessoa')),
-    onSettled: () => qc.invalidateQueries({ queryKey: QK.people }),
   })
 }
 
 export function useSaveAccount() {
   const qc = useQueryClient()
   return useMutation({
+    networkMode: ALWAYS,
     mutationFn: async (a: Partial<Account> & { name: string }) => (await api.upsertAccounts([a]))[0],
     onMutate: async (a) => {
       const prev = await snapshot<Account[]>(qc, QK.accounts)
@@ -157,7 +166,6 @@ export function useSaveAccount() {
       return { prev }
     },
     onError: (err, _v, ctx) => onFail(qc, QK.accounts, ctx?.prev, friendlyUnique(err, 'conta')),
-    onSettled: () => qc.invalidateQueries({ queryKey: QK.accounts }),
   })
 }
 
@@ -184,11 +192,11 @@ export function useRefreshAll() {
  */
 export function useEnsureRecurring() {
   const { data: series } = useSeries()
-  const { data: entries, isFetchedAfterMount } = useEntries()
+  const { data: entries } = useEntries()
   const insert = useInsertEntries()
   const done = useRef(false)
   useEffect(() => {
-    if (done.current || !series || !entries || !isFetchedAfterMount || !navigator.onLine) return
+    if (done.current || !series || !entries || !navigator.onLine) return
     done.current = true
     const today = currentMonthKey()
     const missing = series.flatMap((s) =>
@@ -199,5 +207,5 @@ export function useEnsureRecurring() {
       ),
     )
     if (missing.length) insert.mutate({ entries: missing })
-  }, [series, entries, isFetchedAfterMount, insert])
+  }, [series, entries, insert])
 }
