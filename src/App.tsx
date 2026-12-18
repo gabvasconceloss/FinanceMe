@@ -12,6 +12,7 @@ const PeoplePage = lazy(() => import('./pages/PeoplePage'))
 const BillsPage = lazy(() => import('./pages/BillsPage'))
 const SummaryPage = lazy(() => import('./pages/SummaryPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
+const ImportPage = lazy(() => import('./pages/ImportPage'))
 
 export function App() {
   const { user, loading } = useAuth()
@@ -40,6 +41,7 @@ export function App() {
           <Route path="faturas" element={<BillsPage />} />
           <Route path="resumo" element={<SummaryPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
+          <Route path="ajustes/importar" element={<ImportPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

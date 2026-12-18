@@ -1,4 +1,5 @@
-import { LogOut, Monitor, Moon, Sun } from 'lucide-react'
+import { Link } from 'react-router'
+import { ChevronRight, LogOut, Monitor, Moon, Sun, Upload } from 'lucide-react'
 import { PageHeader } from '@/components/common/States'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/app/auth'
@@ -17,6 +18,17 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Ajustes" subtitle={user?.email} />
+      <Link
+        to="/ajustes/importar"
+        className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-5 py-3 shadow-soft hover:bg-accent/50"
+      >
+        <Upload className="size-5 text-muted-foreground" aria-hidden />
+        <span className="flex-1">
+          <span className="block text-sm font-semibold">Importar</span>
+          <span className="block text-xs text-muted-foreground">Planilha (.xlsx) ou seed (.json)</span>
+        </span>
+        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+      </Link>
       <section className="space-y-3 rounded-2xl border bg-card p-5 shadow-soft">
         <h2 className="text-sm font-semibold">Tema</h2>
         <Segmented
