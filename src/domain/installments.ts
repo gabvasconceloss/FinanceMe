@@ -148,11 +148,12 @@ export function extendRecurring(
   existingMonths: MonthKey[],
   todayMonth: MonthKey,
 ): (NewEntry & { id: string })[] {
-  if (series.kind !== 'recorrente' || series.end_month) return []
+  // sem fim definido e ainda com lançamentos (se o usuário apagou todos, a série acabou)
+  if (series.kind !== 'recorrente' || series.end_month || existingMonths.length === 0) return []
   const target = addMonths(todayMonth, RECURRING_HORIZON - 1)
   const have = new Set(existingMonths)
-  const lastExisting = existingMonths.length ? existingMonths.reduce((a, b) => (a > b ? a : b)) : null
-  let m = lastExisting ? addMonths(lastExisting, 1) : series.start_month
+  const lastExisting = existingMonths.reduce((a, b) => (a > b ? a : b))
+  let m = addMonths(lastExisting, 1)
   const out: (NewEntry & { id: string })[] = []
   for (; m <= target; m = addMonths(m, 1)) {
     if (have.has(m)) continue

@@ -2,16 +2,16 @@ import type { AccountKind } from './types'
 import { stripInstallment } from './installments'
 
 export const PERSON_COLORS = [
-  '#0f9d74',
+  '#0b8562',
   '#3f7fd9',
   '#8b5cf6',
-  '#d97757',
-  '#c99a12',
-  '#0e9aa7',
+  '#c8603f',
+  '#a87d0a',
+  '#0b7f8a',
   '#d9468f',
   '#5f7389',
-  '#6aa222',
-  '#e07a2f',
+  '#4f8a17',
+  '#c2621e',
   '#2563a8',
   '#9d4edd',
 ]
@@ -115,4 +115,22 @@ export function initials(name: string): string {
   const first = parts[0]?.[0] ?? '?'
   const second = parts.length > 1 ? parts[parts.length - 1][0] : (parts[0]?.[1] ?? '')
   return (first + second).toUpperCase()
+}
+
+/**
+ * Descrição curta dentro de um grupo: tira o nome do grupo do começo.
+ * "Ryan - Parcelamento 2/3" em "Ryan" → "Parcelamento 2/3";
+ * "Cartão 1 (total fatura)" em "Cartão 1" → "Total fatura".
+ */
+export function shortDescription(description: string, groupLabel: string | null | undefined): string {
+  if (!groupLabel) return description
+  const d = description.trim()
+  if (!norm(d).startsWith(norm(groupLabel))) return d
+  const rest = d
+    .slice(groupLabel.length)
+    .replace(/^\s*[-–—:]\s*/, '')
+    .replace(/^\s*\((.*)\)\s*$/, '$1')
+    .trim()
+  if (!rest) return d
+  return rest.charAt(0).toUpperCase() + rest.slice(1)
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { formatBRL, parseBRL, splitAmount, sumMoney } from './money'
 import { addMonths, dateInMonth, monthDiff, monthLabel, parseMonthLabel, shiftDateMonths } from './months'
 import { parseInstallment, planInstallments, planRecurring, stripInstallment } from './installments'
-import { accountFromDescription, derivePersonName } from './naming'
+import { accountFromDescription, derivePersonName, shortDescription } from './naming'
 import { coverageOf, summarize } from './summary'
 import { partialPatch, settlePatch, togglePatch, unsettlePatch } from './entryOps'
 import { buildChargeMessage, normalizePhone, whatsappUrl } from './whatsapp'
@@ -174,5 +174,15 @@ describe('whatsapp', () => {
     expect(msg).toMatch(/Total: R\$\s630,00/)
     expect(normalizePhone('(91) 98888-7777')).toBe('5591988887777')
     expect(whatsappUrl('(91) 98888-7777', 'oi')).toBe('https://wa.me/5591988887777?text=oi')
+  })
+})
+
+describe('descrição curta', () => {
+  it('tira o nome do grupo', () => {
+    expect(shortDescription('Ryan - Parcelamento Negociado 2/3', 'Ryan')).toBe('Parcelamento Negociado 2/3')
+    expect(shortDescription('Cartão 1 (total fatura)', 'Cartão 1')).toBe('Total fatura')
+    expect(shortDescription('Papai Salário', 'Papai')).toBe('Salário')
+    expect(shortDescription('Ryan', 'Ryan')).toBe('Ryan')
+    expect(shortDescription('Saldo em conta', 'Outras receitas')).toBe('Saldo em conta')
   })
 })

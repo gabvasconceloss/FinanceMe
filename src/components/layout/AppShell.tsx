@@ -9,8 +9,11 @@ import { useAuth } from '@/app/auth'
 import { useOnline } from '@/hooks/useOnline'
 import { cn } from '@/lib/utils'
 import { PageSkeleton } from '@/components/common/States'
+import { QuickAddSheet } from '@/components/entries/QuickAddSheet'
+import { useEnsureRecurring } from '@/data/hooks'
 
 export function AppShell({ children }: { children?: ReactNode }) {
+  useEnsureRecurring()
   return (
     <div className="min-h-dvh md:pl-64">
       <Sidebar />
@@ -22,6 +25,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       </main>
       <Fab />
       <BottomNav />
+      <QuickAddSheet />
       {children}
     </div>
   )
