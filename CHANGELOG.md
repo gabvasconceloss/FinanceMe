@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.0 — 2026-12-18
+
+### Contas novas
+- A tela de entrada ganhou a aba **Criar conta** (nome, e-mail e senha).
+- Toda conta nova nasce **aguardando liberação** e mostra essa tela até ser liberada. O app abre
+  sozinho quando o acesso é liberado.
+- Cada conta usa o FinanceMe com os próprios dados.
+
+### Administração
+- Nova tela **Ajustes → Usuários** (só para o administrador): liberar, recusar ou tirar o acesso.
+- Número de pedidos esperando no menu **Ajustes**.
+- O administrador não vê as finanças de ninguém, só os pedidos de acesso.
+
+### Segurança
+- As regras do Firestore passaram a exigir conta liberada para ler ou gravar qualquer dado.
+  **Publique o `firestore.rules` novo no console do Firebase.**
+
 ## 1.1.0 — 2026-12-18
 
 ### Nome e marca

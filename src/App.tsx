@@ -14,17 +14,20 @@ const BillsPage = lazy(() => import('./pages/BillsPage'))
 const SummaryPage = lazy(() => import('./pages/SummaryPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
 const ImportPage = lazy(() => import('./pages/ImportPage'))
+const UsersPage = lazy(() => import('./pages/UsersPage'))
+const AccessPage = lazy(() => import('./pages/AccessPage'))
 
 export function App() {
-  const { user, loading } = useAuth()
+  const { user, loading, access, isAdmin } = useAuth()
+
+  const skeleton = (
+    <div className="mx-auto max-w-3xl px-4">
+      <PageSkeleton />
+    </div>
+  )
 
   if (!isFirebaseConfigured) return <SetupMissingPage />
-  if (loading)
-    return (
-      <div className="mx-auto max-w-3xl px-4">
-        <PageSkeleton />
-      </div>
-    )
+  if (loading) return skeleton
   if (!user) {
     return (
       <Routes>
@@ -32,6 +35,15 @@ export function App() {
       </Routes>
     )
   }
+
+  // conta nova só entra depois que o administrador liberar
+  if (access === 'checking') return skeleton
+  if (access === 'pending' || access === 'blocked' || access === 'error')
+    return (
+      <Suspense fallback={skeleton}>
+        <AccessPage state={access} />
+      </Suspense>
+    )
 
   return (
     <Suspense fallback={<PageSkeleton />}>
@@ -44,6 +56,7 @@ export function App() {
           <Route path="resumo" element={<SummaryPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
           <Route path="ajustes/importar" element={<ImportPage />} />
+          {isAdmin && <Route path="ajustes/usuarios" element={<UsersPage />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

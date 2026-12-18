@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { PageSkeleton } from '@/components/common/States'
 import { QuickAddSheet } from '@/components/entries/QuickAddSheet'
 import { useEnsureRecurring } from '@/data/hooks'
+import { pendingCount, useMembers } from '@/data/useMembers'
 
 /** telas com layout largo no computador (duas colunas / gráficos); as demais ficam numa coluna de leitura */
 const WIDE_ROUTES = new Set(['/', '/resumo'])
@@ -19,6 +20,9 @@ export function AppShell({ children }: { children?: ReactNode }) {
   useEnsureRecurring()
   const { pathname } = useLocation()
   const wide = WIDE_ROUTES.has(pathname)
+  // administrador: avisa no menu quando há pedidos de acesso esperando
+  const { isAdmin } = useAuth()
+  const pending = pendingCount(useMembers(isAdmin).list)
   return (
     <div className="min-h-dvh md:pl-64">
       <a
@@ -27,7 +31,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       >
         Pular para o conteúdo
       </a>
-      <Sidebar />
+      <Sidebar pending={pending} />
       <main id="conteudo" tabIndex={-1} className={cn('mx-auto w-full px-4 pt-safe pb-36 focus:outline-none sm:px-6 md:px-10 md:pb-16', wide ? 'max-w-6xl' : 'max-w-3xl')}
       >
         <OfflineBanner />
@@ -36,14 +40,32 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </Suspense>
       </main>
       <Fab />
-      <BottomNav />
+      <BottomNav pending={pending} />
       <QuickAddSheet />
       {children}
     </div>
   )
 }
 
-function Sidebar() {
+/** bolinha com o número de pedidos de acesso, no item Ajustes */
+function PendingDot({ count, className }: { count: number; className?: string }) {
+  if (!count) return null
+  return (
+    <span
+      className={cn(
+        'flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] leading-none font-bold text-neutral-950 tabular',
+        className,
+      )}
+    >
+      {count}
+    </span>
+  )
+}
+
+const navLabel = (label: string, to: string, pending: number) =>
+  to === '/ajustes' && pending ? `${label}, ${pending} ${pending === 1 ? 'pedido' : 'pedidos'} de acesso` : undefined
+
+function Sidebar({ pending }: { pending: number }) {
   const { user } = useAuth()
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card px-4 py-6 md:flex">
@@ -56,6 +78,7 @@ function Sidebar() {
             key={item.to}
             to={item.to}
             end={item.end}
+            aria-label={navLabel(item.label, item.to, pending)}
             className={({ isActive }) =>
               cn(
                 'relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
@@ -73,7 +96,8 @@ function Sidebar() {
                   />
                 )}
                 <item.icon className="relative size-[18px]" aria-hidden />
-                <span className="relative">{item.label}</span>
+                <span className="relative flex-1">{item.label}</span>
+                {item.to === '/ajustes' && <PendingDot count={pending} className="relative" />}
               </>
             )}
           </NavLink>
@@ -86,7 +110,7 @@ function Sidebar() {
   )
 }
 
-function BottomNav() {
+function BottomNav({ pending }: { pending: number }) {
   return (
     <nav
       aria-label="Principal"
@@ -98,6 +122,7 @@ function BottomNav() {
             <NavLink
               to={item.to}
               end={item.end}
+              aria-label={navLabel(item.label, item.to, pending)}
               className={({ isActive }) =>
                 cn(
                   'flex min-h-[60px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors',
@@ -120,6 +145,7 @@ function BottomNav() {
                       strokeWidth={isActive ? 2.25 : 1.75}
                       aria-hidden
                     />
+                    {item.to === '/ajustes' && <PendingDot count={pending} className="absolute -top-1 right-1" />}
                   </span>
                   {item.label}
                 </>

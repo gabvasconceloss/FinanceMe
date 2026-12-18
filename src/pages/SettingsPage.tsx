@@ -17,6 +17,7 @@ import {
   Sun,
   TriangleAlert,
   Upload,
+  UserCog,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common/States'
@@ -42,6 +43,7 @@ import { canInstall, isIOS, isStandalone, promptInstall, subscribeInstall } from
 import { friendlyError } from '@/lib/firebase'
 import { cn } from '@/lib/utils'
 import { ACCOUNT_KIND_LABEL } from '@/domain/naming'
+import { pendingCount, useMembers } from '@/data/useMembers'
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Claro', icon: Sun },
@@ -52,7 +54,7 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
-  const { signOut, user } = useAuth()
+  const { signOut, user, isAdmin } = useAuth()
 
   return (
     <div className="space-y-6">
@@ -71,6 +73,8 @@ export default function SettingsPage() {
         </span>
         <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
       </Link>
+
+      {isAdmin && <UsersLink />}
 
       <PeopleSection />
       <AccountsSection />
@@ -111,6 +115,34 @@ export default function SettingsPage() {
         </Button>
       </Card>
     </div>
+  )
+}
+
+/** Só para o administrador: pedidos de acesso de contas novas */
+function UsersLink() {
+  const { list } = useMembers(true)
+  const pending = pendingCount(list)
+  return (
+    <Link
+      to="/ajustes/usuarios"
+      className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-5 py-3 shadow-soft hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      <UserCog className="size-5 text-muted-foreground" aria-hidden />
+      <span className="flex-1">
+        <span className="block text-sm font-semibold">Usuários</span>
+        <span className="block text-xs text-muted-foreground">
+          {pending
+            ? `${pending} ${pending === 1 ? 'pedido aguardando' : 'pedidos aguardando'} liberação`
+            : 'Liberar quem criou conta no FinanceMe'}
+        </span>
+      </span>
+      {pending > 0 && (
+        <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning-strong tabular">
+          {pending}
+        </span>
+      )}
+      <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+    </Link>
   )
 }
 

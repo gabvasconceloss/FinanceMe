@@ -35,7 +35,7 @@ Ele responde, logo na primeira tela:
 | **Pessoas** | Quem te deve e quanto. Toque numa pessoa para ver tudo dela e **cobrar pelo WhatsApp**. |
 | **Faturas** | Cada cartão/empréstimo com a fatura do mês, o histórico e os vencimentos. |
 | **Resumo** | O ano inteiro: gráfico, meses no vermelho, média por mês e a tabela igual ao "Resumo Anual" da planilha. |
-| **Ajustes** | Backup, exportar para Excel, importar, pessoas e cartões, tema claro/escuro, instalar o app, sair. |
+| **Ajustes** | Backup, exportar para Excel, importar, pessoas e cartões, tema claro/escuro, instalar o app, sair. Para o administrador, também **Usuários** (liberar contas novas). |
 
 **Atalhos nos lançamentos:**
 
@@ -70,20 +70,31 @@ Precisa ter o [Node.js](https://nodejs.org) (versão 20 ou mais nova) instalado.
 O projeto no Firebase se chama **FinanceMe** (ID `financeme-7105b`). Os dados ficam no **Firestore**
 e o login é feito pelo **Firebase Authentication** (e-mail e senha).
 
-### 3.1 Criar o seu usuário (uma vez só)
+### 3.1 Contas e liberação de acesso
 
-O app **não tem tela de cadastro**, de propósito: só entra quem você criar no console.
+Qualquer pessoa pode **criar conta** na tela de entrada (aba **Criar conta**), mas a conta nasce
+**aguardando liberação** e não acessa nada até o administrador liberar.
 
-1. Acesse https://console.firebase.google.com e abra o projeto **FinanceMe**.
-2. Menu da esquerda: **Criação → Authentication → Users**.
-3. Clique em **Adicionar usuário**, coloque seu e-mail e uma senha e salve.
+- **Administrador:** a conta `gabrivasc2411@gmail.com`. O e-mail está escrito em `firestore.rules`
+  (função `isAdmin`) e, como hash SHA-256, em `src/domain/access.ts`. Para trocar, mude os dois.
+- **Liberar alguém:** **Ajustes → Usuários**. Pedidos novos aparecem primeiro, com **Liberar acesso** ou
+  **Recusar**. Quem já tem acesso pode perder com **Tirar acesso**. Quando há pedidos esperando, aparece
+  um número no menu **Ajustes**.
+- Cada conta liberada usa o app com os **próprios** dados. O administrador libera o acesso, mas **não**
+  vê as finanças de ninguém.
+- A trava está nas regras do Firestore, não só na tela: sem liberação, o banco recusa qualquer leitura
+  ou gravação.
+
+Para o cadastro funcionar, a criação de contas precisa estar ligada no Firebase:
+**Authentication → Configurações → Ações do usuário → "Ativar criação (inscrição)"**.
 
 Esqueceu a senha? Na tela de login do app, toque em **Esqueci minha senha**. O link chega por e-mail.
 
-### 3.2 Regras de segurança (já publicadas)
+### 3.2 Regras de segurança
 
 As regras estão no arquivo [`firestore.rules`](firestore.rules): cada usuário só lê e grava os
-**próprios** dados, e qualquer acesso sem login é negado. Se um dia precisar publicar de novo:
+**próprios** dados, só depois de liberado, e qualquer acesso sem login é negado.
+**Sempre que esse arquivo mudar, publique de novo:**
 
 1. No console, vá em **Firestore Database → Regras**.
 2. Apague o que estiver lá, cole o conteúdo de `firestore.rules` e clique em **Publicar**.

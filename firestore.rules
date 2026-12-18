@@ -1,13 +1,29 @@
 rules_version = '2';
 
 // FinanceMe — regras de segurança do Firestore
-// Cada usuário só lê e grava dentro de users/{seu uid}. Nada fora disso é acessível.
+// Cada usuário só lê e grava dentro de users/{seu uid}, e só depois que o
+// administrador liberar a conta (members/{uid}.status == 'approved').
+// O administrador libera contas, mas NÃO enxerga os dados financeiros de ninguém.
+// Nada fora disso é acessível.
 // Cole este arquivo em: Firebase console → Firestore Database → Regras → Publicar
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner(uid) {
       return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Administrador: libera ou bloqueia contas novas
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() == 'gabrivasc2411@gmail.com';
+    }
+
+    // Dono da conta e com acesso liberado
+    function canUse(uid) {
+      return isOwner(uid)
+        && (isAdmin() || get(/databases/$(database)/documents/members/$(uid)).data.status == 'approved');
     }
 
     function isMonth(v) {
@@ -52,22 +68,40 @@ service cloud.firestore {
       return d.kind in ['parcelamento', 'recorrente'] && d.type in ['receita', 'despesa'] && isMonth(d.start_month);
     }
 
+    // Pedido de acesso: criado pelo próprio usuário (sempre 'pending'),
+    // só o administrador muda o status.
+    match /members/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['email', 'name', 'status', 'created_at'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.created_at is string;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewed_at'])
+        && request.resource.data.status in ['pending', 'approved', 'blocked'];
+      allow delete: if isAdmin();
+    }
+
     match /users/{uid} {
       match /entries/{id} {
-        allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validEntry(request.resource.data);
+        allow read, delete: if canUse(uid);
+        allow create, update: if canUse(uid) && validEntry(request.resource.data);
       }
       match /people/{id} {
-        allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validPerson(request.resource.data);
+        allow read, delete: if canUse(uid);
+        allow create, update: if canUse(uid) && validPerson(request.resource.data);
       }
       match /accounts/{id} {
-        allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validAccount(request.resource.data);
+        allow read, delete: if canUse(uid);
+        allow create, update: if canUse(uid) && validAccount(request.resource.data);
       }
       match /series/{id} {
-        allow read, delete: if isOwner(uid);
-        allow create, update: if isOwner(uid) && validSeries(request.resource.data);
+        allow read, delete: if canUse(uid);
+        allow create, update: if canUse(uid) && validSeries(request.resource.data);
       }
     }
 

@@ -58,6 +58,13 @@ export function friendlyError(error: unknown): string {
       return 'E-mail inválido.'
     case 'auth/too-many-requests':
       return 'Muitas tentativas. Espere alguns minutos e tente de novo.'
+    case 'auth/email-already-in-use':
+      return 'Já existe uma conta com esse e-mail. Entre com ela ou use “Esqueci minha senha”.'
+    case 'auth/weak-password':
+      return 'Senha fraca: use pelo menos 6 caracteres.'
+    case 'auth/admin-restricted-operation':
+    case 'auth/operation-not-allowed':
+      return 'A criação de contas está desativada no momento.'
     case 'auth/user-disabled':
       return 'Esta conta foi desativada.'
     case 'auth/network-request-failed':
