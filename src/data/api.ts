@@ -249,3 +249,40 @@ export async function deleteAccounts(ids: string[], entries: Entry[], series: Se
   )
   await inBatches(ids, (b, id) => b.delete(ref('accounts', id)))
 }
+
+/**
+ * Restaura um backup: grava (ou sobrescreve) tudo com os mesmos ids.
+ * Com `replace`, apaga antes o que existe hoje e não está no backup.
+ */
+export async function restoreBackup(
+  data: { people: Person[]; accounts: Account[]; series: Series[]; entries: Entry[] },
+  current: { people: Person[]; accounts: Account[]; series: Series[]; entries: Entry[] },
+  replace: boolean,
+  onProgress?: (msg: string) => void,
+): Promise<{ written: number; removed: number }> {
+  let removed = 0
+  if (replace) {
+    onProgress?.('Apagando o que não está no backup…')
+    const drop = <T extends { id: string }>(now: T[], keep: T[]) => {
+      const ids = new Set(keep.map((x) => x.id))
+      return now.filter((x) => !ids.has(x.id)).map((x) => x.id)
+    }
+    const groups: [CollectionName, string[]][] = [
+      ['entries', drop(current.entries, data.entries)],
+      ['series', drop(current.series, data.series)],
+      ['people', drop(current.people, data.people)],
+      ['accounts', drop(current.accounts, data.accounts)],
+    ]
+    for (const [name, ids] of groups) {
+      await inBatches(ids, (b, id) => b.delete(ref(name, id)))
+      removed += ids.length
+    }
+  }
+  onProgress?.('Gravando pessoas e contas…')
+  await upsertPeople(data.people)
+  await upsertAccounts(data.accounts)
+  await upsertSeries(data.series)
+  onProgress?.(`Gravando ${data.entries.length} lançamentos…`)
+  await insertEntries(data.entries)
+  return { written: data.people.length + data.accounts.length + data.series.length + data.entries.length, removed }
+}

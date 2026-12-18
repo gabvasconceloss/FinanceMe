@@ -209,3 +209,24 @@ export function useEnsureRecurring() {
     if (missing.length) insert.mutate({ entries: missing })
   }, [series, entries, insert])
 }
+
+/** Exclui pessoa/conta: os lançamentos ficam, só perdem o vínculo */
+export function useDeletePerson() {
+  const qc = useQueryClient()
+  return useMutation({
+    networkMode: ALWAYS,
+    mutationFn: (id: string) =>
+      api.deletePeople([id], qc.getQueryData<Entry[]>(QK.entries) ?? [], qc.getQueryData<Series[]>(QK.series) ?? []),
+    onError: (err) => toast.error(friendlyError(err)),
+  })
+}
+
+export function useDeleteAccount() {
+  const qc = useQueryClient()
+  return useMutation({
+    networkMode: ALWAYS,
+    mutationFn: (id: string) =>
+      api.deleteAccounts([id], qc.getQueryData<Entry[]>(QK.entries) ?? [], qc.getQueryData<Series[]>(QK.series) ?? []),
+    onError: (err) => toast.error(friendlyError(err)),
+  })
+}

@@ -41,6 +41,12 @@
   --warning-strong: oklch(0.48 0.1 65);
   --warning-soft: oklch(0.95 0.05 85);
 
+  /* gráficos: validados com a skill dataviz (contraste e daltonismo) */
+  --chart-income: #00704e;
+  --chart-expense: #dc6e41;
+  --chart-line: #161b22;
+  --chart-grid: oklch(0.9 0.01 80);
+
   --hero: oklch(0.3 0.045 172);
   --hero-foreground: oklch(0.97 0.012 90);
   --hero-muted: oklch(0.8 0.03 150);
@@ -83,6 +89,11 @@
   --warning: oklch(0.82 0.14 80);
   --warning-strong: oklch(0.86 0.12 85);
   --warning-soft: oklch(0.32 0.05 75);
+
+  --chart-income: #007d58;
+  --chart-expense: #e4744b;
+  --chart-line: #e8ebf1;
+  --chart-grid: oklch(0.3 0.02 255);
 
   --hero: oklch(0.27 0.04 175);
   --hero-foreground: oklch(0.96 0.012 90);

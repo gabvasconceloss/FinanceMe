@@ -12,3 +12,6 @@ npm-debug.log*
 # planilha/dados pessoais ficam fora do repositório
 Controle_Financeiro_*.xlsx
 seed_dados.json
+
+# editor
+.vscode/

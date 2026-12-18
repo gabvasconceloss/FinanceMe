@@ -1,22 +1,10 @@
 import type { AccountKind } from './types'
 import { stripInstallment } from './installments'
 
-export const PERSON_COLORS = [
-  '#0b8562',
-  '#3f7fd9',
-  '#8b5cf6',
-  '#c8603f',
-  '#a87d0a',
-  '#0b7f8a',
-  '#d9468f',
-  '#5f7389',
-  '#4f8a17',
-  '#c2621e',
-  '#2563a8',
-  '#9d4edd',
-]
+/** Ordem categórica fixa, validada para daltonismo (skill dataviz). Cor segue a pessoa. */
+export const PERSON_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 
-export const ACCOUNT_COLORS = ['#5b5fd6', '#0b8fc2', '#d0613f', '#7a6a58', '#b5862a', '#4d7c5b']
+export const ACCOUNT_COLORS = ['#6a4ce2', '#257de0', '#f47230', '#00b894', '#ee7fac', '#f2a600']
 
 export function pickColor(palette: string[], index: number): string {
   return palette[((index % palette.length) + palette.length) % palette.length]
@@ -133,4 +121,15 @@ export function shortDescription(description: string, groupLabel: string | null 
     .trim()
   if (!rest) return d
   return rest.charAt(0).toUpperCase() + rest.slice(1)
+}
+
+/** Cor de texto legível sobre um fundo (para iniciais no avatar) */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+  return lum > 0.3 ? '#161b22' : '#ffffff'
 }

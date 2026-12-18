@@ -9,6 +9,7 @@ import SetupMissingPage from './pages/SetupMissingPage'
 import MonthPage from './pages/MonthPage'
 
 const PeoplePage = lazy(() => import('./pages/PeoplePage'))
+const PersonPage = lazy(() => import('./pages/PersonPage'))
 const BillsPage = lazy(() => import('./pages/BillsPage'))
 const SummaryPage = lazy(() => import('./pages/SummaryPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -38,6 +39,7 @@ export function App() {
         <Route element={<AppShell />}>
           <Route index element={<MonthPage />} />
           <Route path="pessoas" element={<PeoplePage />} />
+          <Route path="pessoas/:id" element={<PersonPage />} />
           <Route path="faturas" element={<BillsPage />} />
           <Route path="resumo" element={<SummaryPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
