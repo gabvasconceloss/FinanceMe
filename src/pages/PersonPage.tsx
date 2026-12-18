@@ -99,7 +99,7 @@ export default function PersonPage() {
       />
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-hero p-4 text-hero-foreground shadow-soft">
+        <div className="hero-surface rounded-2xl p-4 shadow-lift">
           <p className="text-xs text-hero-muted">Falta receber</p>
           <p className="mt-1 text-[1.35rem] leading-tight font-semibold tracking-tight tabular sm:text-2xl">
             {formatBRL(balance.owes)}

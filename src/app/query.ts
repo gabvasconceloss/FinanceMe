@@ -3,7 +3,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { del, get, set } from 'idb-keyval'
 
 const DAY = 24 * 60 * 60 * 1000
-const PERSIST_KEY = 'caixa-query-cache'
+const PERSIST_KEY = 'financeme-query-cache'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,6 +37,9 @@ export const persister = createAsyncStoragePersister({
 export const PERSIST_MAX_AGE = 30 * DAY
 /** troque quando o formato do cache mudar */
 export const PERSIST_BUSTER = 'v1'
+
+// cache da versão anterior (quando o app se chamava Caixa): não é mais lido
+void del('caixa-query-cache').catch(() => {})
 
 export async function clearPersistedCache() {
   await del(PERSIST_KEY)

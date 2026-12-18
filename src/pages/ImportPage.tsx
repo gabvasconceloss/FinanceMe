@@ -191,7 +191,7 @@ export default function ImportPage() {
           }}
           className={cn(
             'flex cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed bg-card px-6 py-8 text-center transition-colors hover:bg-accent/40',
-            dragging && 'border-income bg-income-soft',
+            dragging && 'border-brand bg-brand-soft',
           )}
         >
           <span className="flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">

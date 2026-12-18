@@ -164,10 +164,18 @@ describe('backup JSON', () => {
   it('referência quebrada vira null; arquivo inválido dá erro amigável', () => {
     const b = buildBackup({ people: [], accounts, series: [], entries: [entries[0]] })
     expect(parseBackup(JSON.parse(JSON.stringify(b))).data.entries[0].person_id).toBeNull()
-    expect(() => parseBackup({ format: 'caixa-backup', version: 1, exported_at: 'x', data: { entries: [{ id: 1 }] } })).toThrow(
+    expect(() => parseBackup({ format: 'financeme-backup', version: 1, exported_at: 'x', data: { entries: [{ id: 1 }] } })).toThrow(
       /Backup inválido/,
     )
     expect(isBackupJson({ meses: [] })).toBe(false)
+  })
+
+  it('aceita backup antigo (de quando o app se chamava Caixa)', () => {
+    const b = buildBackup({ people, accounts, series: [], entries })
+    const old = { ...JSON.parse(JSON.stringify(b)), format: 'caixa-backup' }
+    expect(isBackupJson(old)).toBe(true)
+    expect(parseBackup(old).format).toBe('financeme-backup')
+    expect(parseBackup(old).data.entries).toHaveLength(entries.length)
   })
 
   it('lembrete de backup depois de 30 dias', () => {

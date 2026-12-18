@@ -36,7 +36,7 @@ export function UpdatePrompt() {
   useEffect(() => {
     if (!offlineReady) return
     toast.success('Pronto para usar sem internet', {
-      description: 'O Caixa abre e mostra seus dados mesmo offline.',
+      description: 'O FinanceMe abre e mostra seus dados mesmo offline.',
     })
     setOfflineReady(false)
   }, [offlineReady, setOfflineReady])

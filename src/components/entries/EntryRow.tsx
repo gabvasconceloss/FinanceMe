@@ -122,8 +122,8 @@ export function EntryRow({
       >
         <CheckButton entry={entry} onToggle={() => actions.toggle(entry)} />
 
-        <div className={cn('min-w-0 flex-1 transition-opacity', done && 'opacity-55')}>
-          <p className={cn('truncate text-[15px] leading-snug font-medium', done && 'line-through decoration-1 decoration-muted-foreground/60')}>
+        <div className={'min-w-0 flex-1'}>
+          <p className={cn('truncate text-[15px] leading-snug font-medium', done && 'text-muted-foreground')}>
             {shortDescription(entry.description, groupLabel) || '(sem descrição)'}
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
@@ -164,13 +164,13 @@ export function EntryRow({
           </div>
         </div>
 
-        <div className={cn('shrink-0 text-right', done && 'opacity-55')}>
+        <div className="shrink-0 text-right">
           {entry.amount == null ? (
             <span className="flex items-center gap-1 rounded-full bg-warning-soft px-2 py-1 text-xs font-medium text-warning-strong">
               <CircleDashed className="size-3" aria-hidden /> a definir
             </span>
           ) : (
-            <span className="text-[15px] font-medium tabular">{formatBRL(entry.amount)}</span>
+            <span className={cn('text-[15px] font-medium tabular', done && 'text-muted-foreground')}>{formatBRL(entry.amount)}</span>
           )}
         </div>
 

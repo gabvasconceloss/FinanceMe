@@ -223,7 +223,7 @@ export default function SummaryPage() {
                 Receitas por pessoa
               </h2>
               <p className="text-xs text-muted-foreground">Quanto cada um movimentou com você em {year}</p>
-              <div className="mt-3 grid items-center gap-4 sm:grid-cols-[12rem_1fr]">
+              <div className="mt-3 grid items-center gap-4 sm:grid-cols-[12rem_minmax(0,30rem)]">
                 <div className="relative mx-auto size-44" aria-hidden>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>

@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 export type ThemeChoice = 'light' | 'dark' | 'system'
-const KEY = 'caixa:theme'
+const KEY = 'financeme:theme'
+/** chave da versão anterior do app (antes de se chamar FinanceMe) */
+const LEGACY_KEY = 'caixa:theme'
 
 interface ThemeCtx {
   theme: ThemeChoice
@@ -15,11 +17,11 @@ const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').match
 
 function apply(resolved: 'light' | 'dark') {
   document.documentElement.classList.toggle('dark', resolved === 'dark')
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#14181f' : '#f6f2ea')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', resolved === 'dark' ? '#101219' : '#f4f5f8')
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeChoice>(() => (localStorage.getItem(KEY) as ThemeChoice) || 'system')
+  const [theme, setThemeState] = useState<ThemeChoice>(() => ((localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY)) as ThemeChoice) || 'system')
   const [sysDark, setSysDark] = useState(systemDark)
 
   useEffect(() => {

@@ -7,7 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 import pkg from './package.json' with { type: 'json' }
 
-const THEME_LIGHT = '#f6f2ea'
+const THEME_LIGHT = '#f4f5f8'
 
 /** casa arquivos de node_modules desses pacotes (Windows ou Linux) */
 const pkgs = (...names: string[]) => new RegExp(`node_modules[/\\\\](${names.join('|')})[/\\\\]`)
@@ -23,8 +23,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'Caixa — Finanças do Gabriel',
-        short_name: 'Caixa',
+        name: 'FinanceMe',
+        short_name: 'FinanceMe',
         description: 'Controle financeiro pessoal: quanto tenho em mãos, quem me deve e o que falta pagar.',
         lang: 'pt-BR',
         start_url: '/',

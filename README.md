@@ -1,4 +1,6 @@
-# Caixa — Finanças do Gabriel (projeto FinanceMe)
+# FinanceMe
+
+**No ar:** https://financeme-sage.vercel.app
 
 App de controle financeiro pessoal que substitui a planilha `Controle_Financeiro_Gabriel.xlsx`.
 Funciona no navegador e pode ser **instalado no celular como um app** (PWA), inclusive sem internet.
@@ -106,13 +108,21 @@ A Vercel hospeda o app de graça e atualiza sozinha toda vez que o código muda 
    - `VITE_FIREBASE_AUTH_DOMAIN`
    - `VITE_FIREBASE_PROJECT_ID`
    - `VITE_FIREBASE_APP_ID`
-4. Clique em **Deploy** e espere cerca de 1 minuto. A Vercel mostra o endereço do app, algo como
-   `financeme-xxxx.vercel.app`.
+4. Clique em **Deploy** e espere cerca de 1 minuto. A Vercel mostra o endereço do app
+   (hoje: **https://financeme-sage.vercel.app**).
 5. **Libere esse endereço no Firebase**, senão o login não funciona:
    console do Firebase → **Authentication → Settings → Domínios autorizados → Adicionar domínio**
    → cole o endereço **sem** `https://` (ex.: `financeme-xxxx.vercel.app`).
 
 As configurações de rotas e de cache já estão no [`vercel.json`](vercel.json): não precisa mexer em nada.
+
+**Publicar uma versão nova pelo terminal** (é assim que o app está publicado hoje):
+
+```bash
+npx vercel deploy --prod
+```
+
+O `.vercelignore` garante que a planilha, o seed e o `.env` nunca são enviados para a Vercel.
 
 **Atualizações:** quando o código muda no GitHub, a Vercel publica a versão nova. Quem estiver com o
 app aberto vê o aviso **"Nova versão disponível — Atualizar"**. Nada recarrega sozinho no meio do uso.
@@ -122,7 +132,7 @@ app aberto vê o aviso **"Nova versão disponível — Atualizar"**. Nada recarr
 ## 5. Instalar no celular
 
 **Android (Chrome):** abra o endereço do app, vá em **Ajustes → Instalar app**
-(ou menu **⋮ → Instalar app**). O ícone "Caixa" aparece na tela inicial.
+(ou menu **⋮ → Instalar app**). O ícone "FinanceMe" aparece na tela inicial.
 
 **iPhone (Safari):**
 

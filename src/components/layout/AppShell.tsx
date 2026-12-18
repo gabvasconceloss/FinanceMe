@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { motion } from 'motion/react'
 import { Plus, WifiOff } from 'lucide-react'
 import { NAV_ITEMS } from './nav'
@@ -12,8 +12,13 @@ import { PageSkeleton } from '@/components/common/States'
 import { QuickAddSheet } from '@/components/entries/QuickAddSheet'
 import { useEnsureRecurring } from '@/data/hooks'
 
+/** telas com layout largo no computador (duas colunas / gráficos); as demais ficam numa coluna de leitura */
+const WIDE_ROUTES = new Set(['/', '/resumo'])
+
 export function AppShell({ children }: { children?: ReactNode }) {
   useEnsureRecurring()
+  const { pathname } = useLocation()
+  const wide = WIDE_ROUTES.has(pathname)
   return (
     <div className="min-h-dvh md:pl-64">
       <a
@@ -23,7 +28,8 @@ export function AppShell({ children }: { children?: ReactNode }) {
         Pular para o conteúdo
       </a>
       <Sidebar />
-      <main id="conteudo" tabIndex={-1} className="mx-auto focus:outline-none w-full max-w-3xl px-4 pt-safe pb-36 sm:px-6 md:px-10 md:pb-16">
+      <main id="conteudo" tabIndex={-1} className={cn('mx-auto w-full px-4 pt-safe pb-36 focus:outline-none sm:px-6 md:px-10 md:pb-16', wide ? 'max-w-6xl' : 'max-w-3xl')}
+      >
         <OfflineBanner />
         <Suspense fallback={<PageSkeleton />}>
           <Outlet />
@@ -40,7 +46,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
 function Sidebar() {
   const { user } = useAuth()
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card/60 px-4 py-6 backdrop-blur md:flex">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r bg-card px-4 py-6 md:flex">
       <div className="px-2">
         <Wordmark />
       </div>
@@ -53,7 +59,7 @@ function Sidebar() {
             className={({ isActive }) =>
               cn(
                 'relative flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-                isActive && 'text-foreground',
+                isActive && 'text-brand-strong hover:bg-transparent hover:text-brand-strong',
               )
             }
           >
@@ -62,7 +68,7 @@ function Sidebar() {
                 {isActive && (
                   <motion.span
                     layoutId="sidebar-active"
-                    className="absolute inset-0 rounded-xl bg-accent shadow-soft"
+                    className="absolute inset-0 rounded-xl bg-brand-soft"
                     transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                   />
                 )}
@@ -105,12 +111,12 @@ function BottomNav() {
                     {isActive && (
                       <motion.span
                         layoutId="bottom-active"
-                        className="absolute inset-0 rounded-full bg-income-soft"
+                        className="absolute inset-0 rounded-full bg-brand-soft"
                         transition={{ type: 'spring', stiffness: 500, damping: 38 }}
                       />
                     )}
                     <item.icon
-                      className={cn('relative size-5', isActive && 'text-income-strong')}
+                      className={cn('relative size-5', isActive && 'text-brand-strong')}
                       strokeWidth={isActive ? 2.25 : 1.75}
                       aria-hidden
                     />

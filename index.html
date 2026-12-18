@@ -5,22 +5,22 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f2ea" />
+    <meta name="theme-color" content="#f4f5f8" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Caixa" />
-    <meta name="description" content="Caixa — controle financeiro pessoal" />
-    <title>Caixa</title>
+    <meta name="apple-mobile-web-app-title" content="FinanceMe" />
+    <meta name="description" content="FinanceMe — quanto você tem, quem te deve e o que falta pagar" />
+    <title>FinanceMe</title>
     <script>
       // aplica o tema antes da primeira pintura (evita "piscar" claro no modo escuro)
       ;(function () {
         try {
-          var t = localStorage.getItem('caixa:theme') || 'system'
+          var t = localStorage.getItem('financeme:theme') || localStorage.getItem('caixa:theme') || 'system'
           var dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
           if (dark) document.documentElement.classList.add('dark')
           var m = document.querySelector('meta[name="theme-color"]')
-          if (m) m.setAttribute('content', dark ? '#14181f' : '#f6f2ea')
+          if (m) m.setAttribute('content', dark ? '#101219' : '#f4f5f8')
         } catch (e) {}
       })()
     </script>

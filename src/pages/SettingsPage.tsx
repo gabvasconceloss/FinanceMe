@@ -41,6 +41,7 @@ import type { Account, Person } from '@/domain/types'
 import { canInstall, isIOS, isStandalone, promptInstall, subscribeInstall } from '@/lib/install'
 import { friendlyError } from '@/lib/firebase'
 import { cn } from '@/lib/utils'
+import { ACCOUNT_KIND_LABEL } from '@/domain/naming'
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: 'light', label: 'Claro', icon: Sun },
@@ -48,7 +49,6 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
   { value: 'system', label: 'Sistema', icon: Monitor },
 ]
 
-const KIND_LABEL = { cartao: 'Cartão', emprestimo: 'Empréstimo', outro: 'Conta' } as const
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
@@ -275,7 +275,7 @@ function AccountsSection() {
           id: a.id,
           name: a.name,
           color: a.color,
-          sub: `${KIND_LABEL[a.kind]}${a.due_day ? ` · vence dia ${a.due_day}` : ''}`,
+          sub: `${ACCOUNT_KIND_LABEL[a.kind]}${a.due_day ? ` · vence dia ${a.due_day}` : ''}`,
           archived: a.archived,
           onClick: () => setEditing(a),
         }))}
@@ -346,12 +346,12 @@ function InstallSection() {
       ) : installable ? (
         <>
           <p className="text-sm text-muted-foreground">
-            Instale o Caixa na tela inicial: abre em tela cheia, como um app, e funciona sem internet para consulta.
+            Instale o FinanceMe na tela inicial: abre em tela cheia, como um app, e funciona sem internet para consulta.
           </p>
           <Button
             className="mt-3 w-full"
             onClick={() =>
-              void promptInstall().then((ok) => ok && toast.success('App instalado! Procure o ícone “Caixa”.'))
+              void promptInstall().then((ok) => ok && toast.success('App instalado! Procure o ícone “FinanceMe”.'))
             }
           >
             <Download aria-hidden /> Instalar app

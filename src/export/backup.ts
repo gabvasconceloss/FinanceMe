@@ -5,7 +5,9 @@
 import { z } from 'zod'
 import type { Account, Entry, Person, Series } from '@/domain/types'
 
-export const BACKUP_FORMAT = 'caixa-backup'
+export const BACKUP_FORMAT = 'financeme-backup'
+/** backups feitos quando o app ainda se chamava Caixa: continuam valendo */
+const LEGACY_FORMATS = ['caixa-backup'] as const
 export const BACKUP_VERSION = 1
 
 export interface BackupData {
@@ -96,7 +98,7 @@ const entrySchema = z.object({
 })
 
 const backupSchema = z.object({
-  format: z.literal(BACKUP_FORMAT),
+  format: z.enum([BACKUP_FORMAT, ...LEGACY_FORMATS]).transform(() => BACKUP_FORMAT),
   version: z.number().int(),
   exported_at: z.string(),
   app_version: z.string().optional(),
@@ -109,7 +111,9 @@ const backupSchema = z.object({
 })
 
 export function isBackupJson(raw: unknown): boolean {
-  return !!raw && typeof raw === 'object' && (raw as { format?: unknown }).format === BACKUP_FORMAT
+  if (!raw || typeof raw !== 'object') return false
+  const f = (raw as { format?: unknown }).format
+  return f === BACKUP_FORMAT || (LEGACY_FORMATS as readonly unknown[]).includes(f)
 }
 
 /** Valida o arquivo. Lança um erro com mensagem amigável se algo estiver errado. */
@@ -147,19 +151,20 @@ export function backupStats(b: Backup) {
   }
 }
 
-/** Nome de arquivo com data: caixa-backup-2026-12-17.json */
+/** Nome de arquivo com data: financeme-backup-2026-12-17.json */
 export function exportFileName(kind: 'backup' | 'planilha', now = new Date()): string {
   const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  return kind === 'backup' ? `caixa-backup-${d}.json` : `caixa-planilha-${d}.xlsx`
+  return kind === 'backup' ? `financeme-backup-${d}.json` : `financeme-planilha-${d}.xlsx`
 }
 
 // ── lembrete de backup
-const LAST_BACKUP_KEY = 'caixa:last-backup'
+const LAST_BACKUP_KEY = 'financeme:last-backup'
+const LEGACY_LAST_BACKUP_KEY = 'caixa:last-backup'
 export const BACKUP_REMINDER_DAYS = 30
 
 export function getLastBackup(): Date | null {
   try {
-    const v = localStorage.getItem(LAST_BACKUP_KEY)
+    const v = localStorage.getItem(LAST_BACKUP_KEY) ?? localStorage.getItem(LEGACY_LAST_BACKUP_KEY)
     const d = v ? new Date(v) : null
     return d && !Number.isNaN(d.getTime()) ? d : null
   } catch {

@@ -52,10 +52,10 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-5 py-10">
-      {/* fundo: dois halos suaves com as cores de receber/pagar */}
+      {/* fundo: halo índigo da marca + um toque de esmeralda */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-40 -left-32 size-[28rem] rounded-full bg-income/15 blur-3xl" />
-        <div className="absolute -right-32 -bottom-40 size-[26rem] rounded-full bg-expense/10 blur-3xl" />
+        <div className="absolute -top-48 left-1/2 size-[36rem] -translate-x-1/2 rounded-full bg-brand/20 blur-3xl" />
+        <div className="absolute -right-40 -bottom-48 size-[24rem] rounded-full bg-income/10 blur-3xl" />
       </div>
 
       <motion.div
@@ -66,7 +66,9 @@ export default function LoginPage() {
       >
         <div className="mb-8 flex flex-col items-center text-center">
           <LogoMark className="size-16 rounded-[1.1rem] shadow-lift" />
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight">Caixa</h1>
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight">
+            Finance<span className="text-brand">Me</span>
+          </h1>
           <p className="mt-1.5 text-sm text-muted-foreground">Quanto você tem, quem te deve e o que falta pagar.</p>
         </div>
 
@@ -123,7 +125,7 @@ export default function LoginPage() {
               className={
                 message.kind === 'error'
                   ? 'rounded-xl bg-expense-soft px-3 py-2 text-sm text-expense-strong'
-                  : 'rounded-xl bg-income-soft px-3 py-2 text-sm text-income-strong'
+                  : 'rounded-xl bg-brand-soft px-3 py-2 text-sm text-brand-strong'
               }
             >
               {message.text}

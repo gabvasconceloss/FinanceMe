@@ -19,12 +19,12 @@ import { formatBRL, sumMoney } from '@/domain/money'
 import { addMonths, currentMonthKey, formatDayShort, monthLabel, monthShort, monthsRange, todayISO } from '@/domain/months'
 import type { Account, Entry } from '@/domain/types'
 import { cn } from '@/lib/utils'
+import { ACCOUNT_KIND_LABEL } from '@/domain/naming'
 
 /** Atrasos mais antigos que isso não entram em "Atenção" (provavelmente só não foram marcados) */
 const ALERT_WINDOW_DAYS = 60
 const ALERTS_SHOWN = 3
 
-const KIND_LABEL = { cartao: 'Cartão', emprestimo: 'Empréstimo', outro: 'Conta' } as const
 
 export default function BillsPage() {
   const entriesQ = useEntries()
@@ -207,7 +207,7 @@ function AccountCard({
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{name}</h2>
           <p className="text-xs text-muted-foreground">
-            {account ? KIND_LABEL[account.kind] : 'Sem conta definida'}
+            {account ? ACCOUNT_KIND_LABEL[account.kind] : 'Sem conta definida'}
             {account?.due_day ? ` · vence dia ${account.due_day}` : ''}
           </p>
         </div>
@@ -334,7 +334,7 @@ function CurrentBill({ entry, account }: { entry: Entry; account: Account | null
   }
   return (
     <div className="mt-1 flex items-center gap-3">
-      <p className={cn('font-mono text-3xl font-medium tracking-tight tabular', done && 'text-muted-foreground')}>
+      <p className={cn('figure text-3xl', done && 'text-muted-foreground')}>
         {formatBRL(entry.amount)}
       </p>
       <Button variant="ghost" size="icon-sm" aria-label="Alterar valor da fatura" onClick={() => setEditing(true)}>

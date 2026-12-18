@@ -57,9 +57,9 @@ export default function PeoplePage() {
         />
       ) : (
         <>
-          <div className="mb-4 rounded-2xl bg-hero px-5 py-4 text-hero-foreground shadow-soft">
+          <div className="hero-surface mb-4 rounded-2xl px-5 py-4 shadow-lift">
             <p className="text-sm text-hero-muted">Total que te devem (todos os meses)</p>
-            <p className="mt-1 font-mono text-3xl font-medium tracking-tight tabular">{formatBRL(totalOwed)}</p>
+            <p className="figure mt-1 text-3xl">{formatBRL(totalOwed)}</p>
           </div>
           <ul className="space-y-2">
             {active.map((b) => (

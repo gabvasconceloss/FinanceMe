@@ -1,12 +1,12 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, type PanInfo } from 'motion/react'
-import { ArrowDownLeft, ArrowUpRight, ChevronLeft, ChevronRight, Inbox, Plus, Search, X } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, CalendarCheck, ChevronLeft, ChevronRight, Inbox, Plus, Search, X } from 'lucide-react'
 import { useUI } from '@/app/ui'
 import { useAccounts, useAccountsMap, useEntries, usePeople, usePeopleMap } from '@/data/hooks'
 import { EntryGroupCard } from '@/components/entries/EntryGroupCard'
 import { EntryActionsSheet } from '@/components/entries/EntryActionsSheet'
 import { useEntryActions } from '@/components/entries/useEntryActions'
-import { BalanceCard, CoverageBar, HeroCard, StatCards } from '@/components/month/MonthSummary'
+import { HeroCard, StatRow } from '@/components/month/MonthSummary'
 import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from '@/components/common/States'
 import { Segmented } from '@/components/common/Segmented'
 import { Button } from '@/components/ui/button'
@@ -63,152 +63,153 @@ export default function MonthPage() {
 
   if (entriesQ.isPending) return <PageSkeleton />
 
-  return (
-    <div className="pb-4">
-      {/* topo com seletor de mês: arraste para os lados para trocar de mês */}
-      <motion.div
-        onPanEnd={onSwipe}
-        style={{ touchAction: 'pan-y' }}
-        className="pt-4 md:pt-8"
-      >
-        <header className="flex items-center justify-between gap-2 pb-4">
-          <Button variant="ghost" size="icon" aria-label="Mês anterior" onClick={() => go(-1)}>
-            <ChevronLeft className="size-5" />
-          </Button>
-          <div className="min-w-0 text-center">
-            <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              <motion.h1
-                key={activeMonth}
-                custom={direction}
-                initial={{ opacity: 0, x: direction * 24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: direction * -24 }}
-                transition={{ duration: 0.2 }}
-                className="text-2xl font-semibold tracking-tight"
-                aria-live="polite"
-              >
-                {monthName(activeMonth)}{' '}
-                <span className="font-normal text-muted-foreground">{parseMonthKey(activeMonth).year}</span>
-              </motion.h1>
-            </AnimatePresence>
-            <div className="flex h-6 items-center justify-center">
-              {!isCurrent ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDirection(activeMonth > currentMonthKey() ? -1 : 1)
-                    setActiveMonth(currentMonthKey())
-                  }}
-                  className="rounded-full px-3 py-0.5 text-xs font-medium text-income-strong hover:bg-income-soft"
-                >
-                  Voltar para o mês atual
-                </button>
-              ) : (
-                <span className="text-xs text-muted-foreground">Mês atual</span>
-              )}
-            </div>
-          </div>
-          <Button variant="ghost" size="icon" aria-label="Próximo mês" onClick={() => go(1)}>
-            <ChevronRight className="size-5" />
-          </Button>
-        </header>
+  const header = (
+    <header className="flex items-end justify-between gap-3 pb-5">
+      <div className="min-w-0">
+        <div className="flex h-6 items-center">
+          {!isCurrent ? (
+            <button
+              type="button"
+              onClick={() => {
+                setDirection(activeMonth > currentMonthKey() ? -1 : 1)
+                setActiveMonth(currentMonthKey())
+              }}
+              className="-ml-2 flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-semibold text-brand hover:bg-brand-soft"
+            >
+              <CalendarCheck className="size-3.5" aria-hidden /> Voltar para o mês atual
+            </button>
+          ) : (
+            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Mês atual</span>
+          )}
+        </div>
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
+          <motion.h1
+            key={activeMonth}
+            custom={direction}
+            initial={{ opacity: 0, x: direction * 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: direction * -24 }}
+            transition={{ duration: 0.2 }}
+            className="text-[1.75rem] leading-tight font-semibold tracking-tight"
+            aria-live="polite"
+          >
+            {monthName(activeMonth)}{' '}
+            <span className="font-normal text-muted-foreground">{parseMonthKey(activeMonth).year}</span>
+          </motion.h1>
+        </AnimatePresence>
+      </div>
+      <div className="flex shrink-0 items-center rounded-full border bg-card p-1 shadow-soft">
+        <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Mês anterior" onClick={() => go(-1)}>
+          <ChevronLeft className="size-5" />
+        </Button>
+        <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label="Próximo mês" onClick={() => go(1)}>
+          <ChevronRight className="size-5" />
+        </Button>
+      </div>
+    </header>
+  )
 
+  return (
+    <div className="pb-4 lg:grid lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:items-start lg:gap-10">
+      {/* resumo do mês: arraste para os lados para trocar de mês. No computador fica fixo à esquerda */}
+      <motion.div onPanEnd={onSwipe} style={{ touchAction: 'pan-y' }} className="pt-4 md:pt-8 lg:sticky lg:top-0">
+        {header}
         {entriesQ.isError && !entriesQ.data ? (
           <ErrorState error={entriesQ.error} onRetry={() => entriesQ.refetch()} />
         ) : (
           <div className="space-y-3">
             <HeroCard totals={totals} />
-            <StatCards totals={totals} />
-            <BalanceCard totals={totals} />
-            <CoverageBar totals={totals} />
+            <StatRow totals={totals} />
           </div>
         )}
       </motion.div>
 
-      {/* filtros */}
-      <div className="mt-6 flex items-center gap-2">
-        <Segmented
-          size="sm"
-          className="flex-1"
-          label="Filtrar lançamentos"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'todos', label: 'Todos' },
-            { value: 'pendentes', label: 'Pendentes' },
-            { value: 'concluidos', label: 'Concluídos' },
-          ]}
-        />
-        <Button
-          variant={searchOpen ? 'secondary' : 'ghost'}
-          size="icon"
-          aria-label={searchOpen ? 'Fechar busca' : 'Buscar'}
-          aria-expanded={searchOpen}
-          onClick={() => {
-            setSearchOpen((o) => !o)
-            if (searchOpen) setQuery('')
-          }}
-        >
-          {searchOpen ? <X /> : <Search />}
-        </Button>
-      </div>
-      {searchOpen && (
-        <div className="mt-2">
-          <Input
-            autoFocus
-            type="search"
-            aria-label="Buscar neste mês"
-            placeholder="Buscar por descrição, pessoa ou valor"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+      <div className="lg:pt-[5.25rem]">
+        {/* filtros */}
+        <div className="mt-6 flex items-center gap-2 lg:mt-8">
+          <Segmented
+            size="sm"
+            className="flex-1"
+            label="Filtrar lançamentos"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'todos', label: 'Todos' },
+              { value: 'pendentes', label: 'Pendentes' },
+              { value: 'concluidos', label: 'Concluídos' },
+            ]}
           />
+          <Button
+            variant={searchOpen ? 'secondary' : 'ghost'}
+            size="icon"
+            aria-label={searchOpen ? 'Fechar busca' : 'Buscar'}
+            aria-expanded={searchOpen}
+            onClick={() => {
+              setSearchOpen((o) => !o)
+              if (searchOpen) setQuery('')
+            }}
+          >
+            {searchOpen ? <X /> : <Search />}
+          </Button>
         </div>
-      )}
+        {searchOpen && (
+          <div className="mt-2">
+            <Input
+              autoFocus
+              type="search"
+              aria-label="Buscar neste mês"
+              placeholder="Buscar por descrição, pessoa ou valor"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+        )}
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={activeMonth}
-          initial={{ opacity: 0, x: direction * 16 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: direction * -16 }}
-          transition={{ duration: 0.18 }}
-        >
-          {entriesQ.isFetching && !entriesQ.data ? (
-            <div className="mt-6">
-              <ListSkeleton />
-            </div>
-          ) : (
-            <>
-              <Section
-                type="receita"
-                title="A receber"
-                total={totals.aReceber}
-                groups={incomeGroups}
-                filtered={filter !== 'todos' || !!query}
-                empty={monthEntries.every((e) => e.type !== 'receita')}
-                onAdd={() => openQuickAdd({ type: 'receita', month: activeMonth })}
-              >
-                {incomeGroups.map((g) => (
-                  <EntryGroupCard key={g.key} group={g} type="receita" accounts={accounts} actions={actions} onOpenMenu={setMenuEntry} />
-                ))}
-              </Section>
-              <Section
-                type="despesa"
-                title="A pagar"
-                total={totals.aPagar}
-                groups={expenseGroups}
-                filtered={filter !== 'todos' || !!query}
-                empty={monthEntries.every((e) => e.type !== 'despesa')}
-                onAdd={() => openQuickAdd({ type: 'despesa', month: activeMonth })}
-              >
-                {expenseGroups.map((g) => (
-                  <EntryGroupCard key={g.key} group={g} type="despesa" accounts={accounts} actions={actions} onOpenMenu={setMenuEntry} />
-                ))}
-              </Section>
-            </>
-          )}
-        </motion.div>
-      </AnimatePresence>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeMonth}
+            initial={{ opacity: 0, x: direction * 16 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: direction * -16 }}
+            transition={{ duration: 0.18 }}
+          >
+            {entriesQ.isFetching && !entriesQ.data ? (
+              <div className="mt-6">
+                <ListSkeleton />
+              </div>
+            ) : (
+              <>
+                <Section
+                  type="receita"
+                  title="A receber"
+                  total={totals.aReceber}
+                  groups={incomeGroups}
+                  filtered={filter !== 'todos' || !!query}
+                  empty={monthEntries.every((e) => e.type !== 'receita')}
+                  onAdd={() => openQuickAdd({ type: 'receita', month: activeMonth })}
+                >
+                  {incomeGroups.map((g) => (
+                    <EntryGroupCard key={g.key} group={g} type="receita" accounts={accounts} actions={actions} onOpenMenu={setMenuEntry} />
+                  ))}
+                </Section>
+                <Section
+                  type="despesa"
+                  title="A pagar"
+                  total={totals.aPagar}
+                  groups={expenseGroups}
+                  filtered={filter !== 'todos' || !!query}
+                  empty={monthEntries.every((e) => e.type !== 'despesa')}
+                  onAdd={() => openQuickAdd({ type: 'despesa', month: activeMonth })}
+                >
+                  {expenseGroups.map((g) => (
+                    <EntryGroupCard key={g.key} group={g} type="despesa" accounts={accounts} actions={actions} onOpenMenu={setMenuEntry} />
+                  ))}
+                </Section>
+              </>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
 
       <EntryActionsSheet entry={liveMenuEntry} onClose={() => setMenuEntry(null)} actions={actions} />
       <p className="sr-only" aria-live="polite">
@@ -240,7 +241,7 @@ function Section({
   const income = type === 'receita'
   const Icon = income ? ArrowDownLeft : ArrowUpRight
   return (
-    <section aria-label={title} className="mt-8">
+    <section aria-label={title} className="mt-8 first:mt-6">
       <div className="mb-3 flex items-center gap-2">
         <span
           className={cn(

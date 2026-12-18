@@ -91,6 +91,9 @@ export function accountFromDescription(description: string): { name: string; kin
   return { name, kind: accountKind(name) }
 }
 
+/** Nome do tipo de conta para mostrar na tela */
+export const ACCOUNT_KIND_LABEL: Record<AccountKind, string> = { cartao: 'Cartão', emprestimo: 'Empréstimo', outro: 'Conta' }
+
 export function accountKind(name: string): AccountKind {
   const n = norm(name)
   if (/cartao|fatura|nubank|credito/.test(n)) return 'cartao'

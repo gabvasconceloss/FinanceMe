@@ -218,7 +218,7 @@ function monthSheet(
   b.merge(r, 0, 4)
   b.money(5, r, saldo, diff)
   r++
-  b.text(0, r, '💡 Exportado do Caixa. Para marcar: digite ✔ (recebido/pago) ou ○ (pendente) na coluna A.')
+  b.text(0, r, '💡 Exportado do FinanceMe. Para marcar: digite ✔ (recebido/pago) ou ○ (pendente) na coluna A.')
   b.merge(r, 0, 4)
 
   return {

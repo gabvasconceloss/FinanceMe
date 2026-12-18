@@ -50,7 +50,7 @@ export const MoneyInput = forwardRef<
           requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length))
         }}
         className={cn(
-          'w-full min-w-0 bg-transparent font-mono tabular outline-none placeholder:text-muted-foreground/50',
+          'w-full min-w-0 bg-transparent figure outline-none placeholder:text-muted-foreground/50',
           size === 'lg'
             ? 'h-16 pl-11 text-[2.6rem] leading-none font-medium tracking-tight'
             : 'h-11 rounded-xl border border-input bg-card pr-3.5 pl-11 text-base shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50',
