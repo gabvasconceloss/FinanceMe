@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Caixa — regras de segurança do Firestore
+// FinanceMe — regras de segurança do Firestore
 // Cada usuário só lê e grava dentro de users/{seu uid}. Nada fora disso é acessível.
 // Cole este arquivo em: Firebase console → Firestore Database → Regras → Publicar
 service cloud.firestore {
