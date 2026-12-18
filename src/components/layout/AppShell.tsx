@@ -16,8 +16,14 @@ export function AppShell({ children }: { children?: ReactNode }) {
   useEnsureRecurring()
   return (
     <div className="min-h-dvh md:pl-64">
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+      >
+        Pular para o conteúdo
+      </a>
       <Sidebar />
-      <main className="mx-auto w-full max-w-3xl px-4 pt-safe pb-36 sm:px-6 md:px-10 md:pb-16">
+      <main id="conteudo" tabIndex={-1} className="mx-auto focus:outline-none w-full max-w-3xl px-4 pt-safe pb-36 sm:px-6 md:px-10 md:pb-16">
         <OfflineBanner />
         <Suspense fallback={<PageSkeleton />}>
           <Outlet />
@@ -144,7 +150,7 @@ function OfflineBanner() {
       className="sticky top-2 z-20 mx-auto mt-3 flex w-fit items-center gap-2 rounded-full border border-warning/40 bg-warning-soft px-4 py-2 text-xs font-medium text-warning-strong shadow-soft"
     >
       <WifiOff className="size-3.5" aria-hidden />
-      Você está offline — mostrando os últimos dados salvos
+      Sem internet — o que você mudar fica salvo e sobe quando a conexão voltar
     </div>
   )
 }

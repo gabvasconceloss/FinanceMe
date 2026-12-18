@@ -5,6 +5,7 @@ import { Toaster } from 'sonner'
 import { ThemeProvider, useTheme } from './theme'
 import { AuthProvider } from './auth'
 import { UIProvider } from './ui'
+import { UpdatePrompt } from '@/components/layout/UpdatePrompt'
 import { PERSIST_BUSTER, PERSIST_MAX_AGE, persister, queryClient } from './query'
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ export function Providers({ children }: { children: ReactNode }) {
             {/* respeita prefers-reduced-motion em todas as animações do motion */}
             <MotionConfig reducedMotion="user">{children}</MotionConfig>
             <ThemedToaster />
+            <UpdatePrompt />
           </UIProvider>
         </AuthProvider>
       </PersistQueryClientProvider>

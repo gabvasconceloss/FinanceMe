@@ -9,6 +9,9 @@ import pkg from './package.json' with { type: 'json' }
 
 const THEME_LIGHT = '#f6f2ea'
 
+/** casa arquivos de node_modules desses pacotes (Windows ou Linux) */
+const pkgs = (...names: string[]) => new RegExp(`node_modules[/\\\\](${names.join('|')})[/\\\\]`)
+
 export default defineConfig({
   plugins: [
     react(),
@@ -44,6 +47,8 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+        // a versão nova assume as abas abertas assim que o usuário toca em "Atualizar"
+        clientsClaim: true,
         // os dados não passam pelo service worker: o Firestore tem cache offline próprio (IndexedDB)
       },
       devOptions: { enabled: false },
@@ -56,7 +61,24 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   build: {
-    chunkSizeWarningLimit: 900,
+    rolldownOptions: {
+      output: {
+        // bibliotecas grandes em arquivos separados: o navegador guarda cada uma
+        // em cache e uma atualização do app só baixa o que mudou
+        codeSplitting: {
+          groups: [
+            { name: 'firebase', test: pkgs('@firebase', 'firebase'), priority: 30 },
+            { name: 'react', test: pkgs('react', 'react-dom', 'react-router', 'scheduler'), priority: 20 },
+            { name: 'charts', test: pkgs('recharts', 'd3-[^/\\\\]+', 'victory-vendor', '@reduxjs', 'redux', 'immer', 'reselect'), priority: 20 },
+            { name: 'motion', test: pkgs('motion', 'framer-motion', 'motion-dom', 'motion-utils'), priority: 20 },
+            { name: 'ui', test: pkgs('radix-ui', '@radix-ui', 'vaul', 'sonner', 'lucide-react', '@floating-ui'), priority: 10 },
+            { name: 'data', test: pkgs('@tanstack', 'idb-keyval', 'zod', 'react-hook-form', '@hookform'), priority: 10 },
+          ],
+        },
+      },
+    },
+    // o SDK do Firestore sozinho tem ~640 kB (190 kB gzip) e não dá para dividir
+    chunkSizeWarningLimit: 700,
   },
   test: {
     environment: 'node',
