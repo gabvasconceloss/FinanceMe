@@ -29,7 +29,7 @@ export function EntryActionsSheet({
 
 function Body({ entry, onClose, actions }: { entry: Entry; onClose: () => void; actions: EntryActions }) {
   const [step, setStep] = useState<'menu' | 'partial'>('menu')
-  const [value, setValue] = useState<number | null>(entry.status === 'parcial' ? entry.settled_amount : null)
+  const [value, setValue] = useState<number | null>(entry.status === 'pendente' ? null : entry.settled_amount)
   const income = entry.type === 'receita'
   const done = entry.status === 'concluido'
   const run = (fn: () => void) => () => {
@@ -57,9 +57,15 @@ function Body({ entry, onClose, actions }: { entry: Entry; onClose: () => void; 
           >
             {done ? 'Voltar para pendente' : income ? 'Marcar como recebido' : 'Marcar como pago'}
           </Item>
-          {entry.amount != null && !done && (
+          {entry.amount != null && (
             <Item icon={<HandCoins />} onClick={() => setStep('partial')}>
-              {income ? 'Recebi parte' : 'Paguei parte'}
+              {entry.status !== 'pendente'
+                ? income
+                  ? 'Corrigir valor recebido'
+                  : 'Corrigir valor pago'
+                : income
+                  ? 'Recebi parte'
+                  : 'Paguei parte'}
             </Item>
           )}
           <Item icon={<Pencil />} onClick={run(() => actions.edit(entry))}>
@@ -91,7 +97,8 @@ function Body({ entry, onClose, actions }: { entry: Entry; onClose: () => void; 
           <MoneyInput id="partial-value" value={value} onChange={setValue} size="lg" autoFocus />
           <p className="text-xs text-muted-foreground">
             <CircleDot className="mr-1 inline size-3" aria-hidden />
-            Total do item: {formatBRL(entry.amount)}. Se o valor cobrir o total, o item fica concluído.
+            Total do item: {formatBRL(entry.amount)}. Se cobrir o total, fica concluído; com R$ 0,00 volta para
+            pendente.
           </p>
           <div className="flex gap-2">
             <Button type="button" variant="outline" className="flex-1" onClick={() => setStep('menu')}>

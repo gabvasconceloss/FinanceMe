@@ -55,7 +55,11 @@ export function useEntryActions() {
     update.mutate({ id: e.id, patch })
     const verb = e.type === 'receita' ? 'Recebido' : 'Pago'
     toast.success(
-      patch.status === 'parcial' ? `${verb} ${formatBRL(value)} de ${formatBRL(e.amount)}` : `${verb} · ${e.description}`,
+      patch.status === 'parcial'
+        ? `${verb} ${formatBRL(value)} de ${formatBRL(e.amount)}`
+        : patch.status === 'pendente'
+          ? `Voltou para pendente · ${e.description}`
+          : `${verb} · ${e.description}`,
       { duration: UNDO_MS, action: { label: 'Desfazer', onClick: () => update.mutate({ id: e.id, patch: before }) } },
     )
   }

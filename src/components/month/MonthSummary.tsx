@@ -107,7 +107,8 @@ function Coverage({ totals }: { totals: Totals }) {
 
 /** A receber · A pagar · Saldo previsto */
 export function StatRow({ totals }: { totals: Totals }) {
-  const saldo = totals.saldoPrevisto
+  // o que ainda vai entrar menos o que ainda vai sair: muda conforme você marca recebido/pago
+  const saldo = totals.saldoAberto
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
       <Stat
@@ -134,7 +135,13 @@ export function StatRow({ totals }: { totals: Totals }) {
             <AnimatedMoney value={saldo} signed />
           </span>
         }
-        sub={saldo < 0 ? 'despesas maiores que receitas' : saldo > 0 ? 'sobra no fim do mês' : 'empatado'}
+        sub={
+          saldo < 0
+            ? 'falta pagar mais do que falta receber'
+            : saldo > 0
+              ? 'falta receber mais do que falta pagar'
+              : 'o que falta receber cobre o que falta pagar'
+        }
       />
     </div>
   )

@@ -42,8 +42,10 @@ export const MoneyInput = forwardRef<
         value={display}
         placeholder={placeholder}
         onChange={(e) => {
-          const digits = e.target.value.replace(/\D/g, '').replace(/^0+/, '')
-          onChange(digits ? Number(digits) / 100 : null)
+          const digits = e.target.value.replace(/\D/g, '')
+          // apagar a partir de "0,00" volta para vazio; digitar 0 vale R$ 0,00 (não some)
+          const erasingZero = value === 0 && Number(digits) === 0 && e.target.value.length < display.length
+          onChange(digits && !erasingZero ? Number(digits) / 100 : null)
         }}
         onFocus={(e) => {
           const el = e.currentTarget

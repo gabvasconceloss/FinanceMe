@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.1 — 2026-12-19
+
+### Saldo previsto do mês
+- Agora é **falta receber − falta pagar** e muda conforme você marca os itens.
+  Exemplo: a receber R$ 100 + R$ 200 e a pagar R$ 200 dá R$ 100; marcando que recebeu os R$ 100
+  (sem marcar o pagamento), fica R$ 0.
+- O **Resumo** anual continua com receitas − despesas, igual à planilha.
+
+### Correções
+- O campo de valor aceita **R$ 0,00**: antes, digitar 0 deixava o campo vazio.
+- Itens já pagos ou recebidos têm a opção **Corrigir valor pago/recebido**. Com R$ 0,00, o item volta para pendente.
+- Lançamentos podem ter valor R$ 0,00.
+
 ## 1.3.0 — 2026-12-19
 
 ### Vencimentos

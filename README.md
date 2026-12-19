@@ -31,7 +31,7 @@ Ele responde, logo na primeira tela:
 
 | Tela | Para quê |
 |---|---|
-| **Mês** | O mês atual: em mãos, falta receber, falta pagar, saldo previsto e a barra "dá para pagar as faturas?". Logo abaixo, os **vencimentos**: contas atrasadas ou vencendo nos próximos 5 dias, com botão **Paguei**. Use as setas (ou arraste para o lado) para ver outros meses. |
+| **Mês** | O mês atual: em mãos, falta receber, falta pagar, saldo previsto (falta receber − falta pagar) e a barra "dá para pagar as faturas?". Logo abaixo, os **vencimentos**: contas atrasadas ou vencendo nos próximos 5 dias, com botão **Paguei**. Use as setas (ou arraste para o lado) para ver outros meses. |
 | **Pessoas** | Quem te deve e quanto. Crie, edite ou arquive pessoas aqui. Toque numa pessoa para ver tudo dela e **cobrar pelo WhatsApp** (com a sua chave Pix na mensagem). |
 | **Faturas** | Cada cartão/empréstimo com a fatura do mês, o histórico e os vencimentos. Crie, edite ou arquive contas aqui. |
 | **Resumo** | O ano inteiro: gráfico, meses no vermelho, média por mês e a tabela igual ao "Resumo Anual" da planilha. |

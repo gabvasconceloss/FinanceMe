@@ -67,3 +67,27 @@ describe('vencimentos', () => {
     expect(billAlerts(list, accounts, today).map((a) => a.entry.id)).toEqual(['late', 'soon'])
   })
 })
+
+describe('saldo previsto do mês (falta receber − falta pagar)', () => {
+  const e = (type: 'receita' | 'despesa', amount: number, status: 'pendente' | 'concluido' = 'pendente') => ({
+    type, amount, status, settled_amount: status === 'concluido' ? amount : 0,
+  })
+  it('segue o exemplo: recebe 100 e 200, paga 200', async () => {
+    const { summarize } = await import('./summary')
+    expect(summarize([e('receita', 100), e('receita', 200), e('despesa', 200)]).saldoAberto).toBe(100)
+    // marcou que recebeu os 100, não marcou o pagamento: 200 − 200
+    expect(summarize([e('receita', 100, 'concluido'), e('receita', 200), e('despesa', 200)]).saldoAberto).toBe(0)
+    // marcou o pagamento também: 200 − 0
+    expect(summarize([e('receita', 100, 'concluido'), e('receita', 200), e('despesa', 200, 'concluido')]).saldoAberto).toBe(200)
+  })
+  it('o saldo da planilha (Resumo) continua receitas − despesas', async () => {
+    const { summarize } = await import('./summary')
+    expect(summarize([e('receita', 100, 'concluido'), e('receita', 200), e('despesa', 200)]).saldoPrevisto).toBe(100)
+  })
+  it('valor pago corrigido para 0 volta para pendente', async () => {
+    const { partialPatch } = await import('./entryOps')
+    expect(partialPatch({ amount: 300, settled_amount: 300, status: 'concluido' }, 0, '2026-12-19')).toEqual({
+      status: 'pendente', settled_amount: 0, settled_at: null,
+    })
+  })
+})

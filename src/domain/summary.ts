@@ -11,8 +11,10 @@ export interface Totals {
   despesaTotal: number
   pago: number
   aPagar: number
-  /** receitaTotal − despesaTotal */
+  /** receitaTotal − despesaTotal (o "SALDO" da planilha; usado no Resumo anual) */
   saldoPrevisto: number
+  /** aReceber − aPagar: o que ainda vai entrar menos o que ainda vai sair (muda ao marcar itens) */
+  saldoAberto: number
   /** recebido − pago: dinheiro que já está comigo */
   emMaos: number
   /** nº de receitas não concluídas */
@@ -33,6 +35,7 @@ export const EMPTY_TOTALS: Totals = {
   pago: 0,
   aPagar: 0,
   saldoPrevisto: 0,
+  saldoAberto: 0,
   emMaos: 0,
   nAReceber: 0,
   nAPagar: 0,
@@ -93,6 +96,7 @@ export function summarize(entries: Iterable<SummableEntry>): Totals {
     pago: fromCents(dp),
     aPagar: fromCents(da),
     saldoPrevisto: fromCents(rt - dt),
+    saldoAberto: fromCents(ra - da),
     emMaos: fromCents(rr - dp),
     nAReceber: nar,
     nAPagar: nap,

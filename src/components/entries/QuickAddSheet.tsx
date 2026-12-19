@@ -37,7 +37,7 @@ import { useEntryActions } from './useEntryActions'
 const schema = z
   .object({
     type: z.enum(['receita', 'despesa']),
-    amount: z.number().positive('O valor precisa ser maior que zero').nullable(),
+    amount: z.number().min(0, 'O valor não pode ser negativo').nullable(),
     personId: z.string().nullable(),
     accountId: z.string().nullable(),
     description: z.string().trim().max(120, 'Descrição muito longa'),
