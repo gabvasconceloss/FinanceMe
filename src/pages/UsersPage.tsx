@@ -56,6 +56,7 @@ export default function UsersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Usuários"
+        back={{ to: '/ajustes', label: 'Ajustes' }}
         subtitle={
           sorted
             ? pending

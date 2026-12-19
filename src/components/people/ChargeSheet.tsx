@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { MessageCircle, X } from 'lucide-react'
+import { Link } from 'react-router'
+import { KeyRound, MessageCircle, X } from 'lucide-react'
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useSavePerson } from '@/data/hooks'
+import { useProfile } from '@/data/profile'
+import { Switch } from '@/components/ui/switch'
 import { formatBRL, sumMoney } from '@/domain/money'
 import { currentMonthKey, monthShort } from '@/domain/months'
 import { remainingOf } from '@/domain/summary'
@@ -48,7 +51,13 @@ function ChargeBody({ person, pending, onClose }: { person: Person; pending: Ent
         .map((e) => ({ description: e.description, month: e.month, remaining: remainingOf(e) })),
     [pending, selected],
   )
-  const auto = useMemo(() => buildChargeMessage(person.name, items), [person.name, items])
+  const { profile } = useProfile()
+  const [withPix, setWithPix] = useState(true)
+  const { pix_key, pix_holder } = profile
+  const auto = useMemo(
+    () => buildChargeMessage(person.name, items, withPix && pix_key ? { key: pix_key, holder: pix_holder } : null),
+    [person.name, items, withPix, pix_key, pix_holder],
+  )
   const [edited, setEdited] = useState<string | null>(null)
   const message = edited ?? auto
   const [phone, setPhone] = useState(person.phone ?? '')
@@ -100,6 +109,33 @@ function ChargeBody({ person, pending, onClose }: { person: Person; pending: Ent
             Total selecionado: <span className="font-semibold tabular">{formatBRL(total)}</span>
           </p>
         </fieldset>
+
+        {profile.pix_key ? (
+          <div className="flex min-h-12 items-center gap-3 rounded-2xl border px-3 py-2">
+            <KeyRound className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <label htmlFor="charge-pix" className="min-w-0 flex-1 text-sm">
+              <span className="block font-medium">Incluir chave Pix</span>
+              <span className="block truncate text-xs text-muted-foreground">{profile.pix_key}</span>
+            </label>
+            <Switch
+              id="charge-pix"
+              checked={withPix}
+              onCheckedChange={(v) => {
+                setWithPix(v)
+                setEdited(null)
+              }}
+            />
+          </div>
+        ) : (
+          <Link
+            to="/ajustes#pix"
+            onClick={onClose}
+            className="flex min-h-12 items-center gap-3 rounded-2xl border border-dashed px-3 py-2 text-sm text-muted-foreground hover:bg-accent/50"
+          >
+            <KeyRound className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1">Cadastre sua chave Pix em Ajustes para ela ir junto na mensagem</span>
+          </Link>
+        )}
 
         <div className="space-y-1.5">
           <Label htmlFor="charge-msg">Mensagem</Label>

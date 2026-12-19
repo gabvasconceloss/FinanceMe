@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { ArrowLeft, ArchiveRestore, CircleCheck, FileSpreadsheet, FileUp, LoaderCircle, TriangleAlert, Upload } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { ArchiveRestore, CircleCheck, FileSpreadsheet, FileUp, LoaderCircle, TriangleAlert, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common/States'
 import { Button } from '@/components/ui/button'
@@ -138,13 +138,7 @@ export default function ImportPage() {
       <PageHeader
         title="Importar"
         subtitle="Planilha (.xlsx), seed (.json) ou um backup do app"
-        actions={
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/ajustes" aria-label="Voltar para Ajustes">
-              <ArrowLeft />
-            </Link>
-          </Button>
-        }
+        back={{ to: '/ajustes', label: 'Ajustes' }}
       />
 
       {restored ? (

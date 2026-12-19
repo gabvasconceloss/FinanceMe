@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlarmClock, CircleCheck, CreditCard, Pencil, Plus, TriangleAlert } from 'lucide-react'
+import { CalendarX, CircleCheck, CreditCard, Pencil, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from '@/components/common/States'
 import { Avatar } from '@/components/common/Avatar'
@@ -13,17 +13,14 @@ import { EntryActionsSheet } from '@/components/entries/EntryActionsSheet'
 import { useEntryActions } from '@/components/entries/useEntryActions'
 import { useAccounts, useAccountsMap, useEntries, useUpdateEntry } from '@/data/hooks'
 import { useUI } from '@/app/ui'
-import { dueInfo, dueLabel } from '@/domain/bills'
+import { billAlerts, dueInfo, dueLabel, requiresDueDay } from '@/domain/bills'
+import { DueAlerts } from '@/components/bills/DueAlerts'
 import { amountChangePatch } from '@/domain/entryOps'
 import { formatBRL, sumMoney } from '@/domain/money'
 import { addMonths, currentMonthKey, formatDayShort, monthLabel, monthShort, monthsRange, todayISO } from '@/domain/months'
 import type { Account, Entry } from '@/domain/types'
 import { cn } from '@/lib/utils'
 import { ACCOUNT_KIND_LABEL } from '@/domain/naming'
-
-/** Atrasos mais antigos que isso não entram em "Atenção" (provavelmente só não foram marcados) */
-const ALERT_WINDOW_DAYS = 60
-const ALERTS_SHOWN = 3
 
 
 export default function BillsPage() {
@@ -33,24 +30,17 @@ export default function BillsPage() {
   const actions = useEntryActions()
   const [menuEntry, setMenuEntry] = useState<Entry | null>(null)
   const [editing, setEditing] = useState<Account | null | 'new'>(null)
-  const [allAlerts, setAllAlerts] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
   const today = todayISO()
 
   const expenses = useMemo(() => (entriesQ.data ?? []).filter((e) => e.type === 'despesa'), [entriesQ.data])
 
-  const alerts = useMemo(
-    () =>
-      expenses
-        .map((e) => ({ e, due: dueInfo(e, e.account_id ? accountsMap.get(e.account_id) : null, today) }))
-        .filter((x) => x.due && (x.due.state === 'vencendo' || (x.due.state === 'atrasada' && x.due.days >= -ALERT_WINDOW_DAYS)))
-        .sort((a, b) => a.due!.days - b.due!.days),
-    [expenses, accountsMap, today],
-  )
+  const alerts = useMemo(() => billAlerts(expenses, accountsMap, today), [expenses, accountsMap, today])
 
-  const accounts = useMemo(() => {
-    const used = new Set(expenses.map((e) => e.account_id))
-    return (accountsQ.data ?? []).filter((a) => !a.archived || used.has(a.id))
-  }, [accountsQ.data, expenses])
+  // arquivadas ficam no fim, recolhidas (dá para editar e desarquivar por lá)
+  const accounts = useMemo(() => (accountsQ.data ?? []).filter((a) => !a.archived), [accountsQ.data])
+  const archived = useMemo(() => (accountsQ.data ?? []).filter((a) => a.archived), [accountsQ.data])
+
   const orphan = expenses.filter((e) => !e.account_id)
   const liveMenu = menuEntry ? (entriesQ.data?.find((e) => e.id === menuEntry.id) ?? null) : null
 
@@ -74,47 +64,7 @@ export default function BillsPage() {
         <ErrorState error={entriesQ.error} onRetry={() => entriesQ.refetch()} />
       ) : (
         <div className="space-y-6">
-          {alerts.length > 0 && (
-            <section aria-labelledby="alerts-title" className="space-y-2">
-              <h2 id="alerts-title" className="flex items-center gap-2 text-sm font-semibold">
-                <AlarmClock className="size-4 text-warning-strong" aria-hidden /> Atenção
-              </h2>
-              <ul className="space-y-2">
-                {(allAlerts ? alerts : alerts.slice(0, ALERTS_SHOWN)).map(({ e, due }) => {
-                  const acc = e.account_id ? accountsMap.get(e.account_id) : undefined
-                  const late = due!.state === 'atrasada'
-                  return (
-                    <li
-                      key={e.id}
-                      className={cn(
-                        'flex items-center gap-3 rounded-2xl border px-4 py-3',
-                        late ? 'border-expense/40 bg-expense-soft' : 'border-warning/40 bg-warning-soft',
-                      )}
-                    >
-                      <TriangleAlert className={cn('size-5 shrink-0', late ? 'text-expense-strong' : 'text-warning-strong')} aria-hidden />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">
-                          {acc ? `${acc.name} · ${monthShort(e.month)}` : e.description}
-                        </span>
-                        <span className={cn('block text-xs font-medium', late ? 'text-expense-strong' : 'text-warning-strong')}>
-                          {formatDayShort(due!.date)} · {dueLabel(due!)}
-                        </span>
-                      </span>
-                      <span className="text-sm font-semibold tabular">{formatBRL(e.amount)}</span>
-                      <Button size="sm" variant="outline" onClick={() => actions.toggle(e)}>
-                        Paguei
-                      </Button>
-                    </li>
-                  )
-                })}
-              </ul>
-              {alerts.length > ALERTS_SHOWN && (
-                <Button variant="ghost" size="sm" className="w-full" onClick={() => setAllAlerts((v) => !v)}>
-                  {allAlerts ? 'Mostrar menos' : `Ver todas (${alerts.length})`}
-                </Button>
-              )}
-            </section>
-          )}
+          <DueAlerts alerts={alerts} accounts={accountsMap} onPaid={actions.toggle} title="Atenção" />
 
           {accounts.length === 0 && orphan.length === 0 ? (
             <EmptyState
@@ -147,6 +97,27 @@ export default function BillsPage() {
               onOpenMenu={setMenuEntry}
               actions={actions}
             />
+          )}
+          {archived.length > 0 && (
+            <div>
+              <Button variant="ghost" className="w-full" aria-expanded={showArchived} onClick={() => setShowArchived((v) => !v)}>
+                {showArchived ? 'Ocultar' : 'Mostrar'} arquivadas ({archived.length})
+              </Button>
+              {showArchived && (
+                <div className="mt-2 space-y-6 opacity-80">
+                  {archived.map((a) => (
+                    <AccountCard
+                      key={a.id}
+                      account={a}
+                      entries={expenses.filter((e) => e.account_id === a.id)}
+                      onEdit={() => setEditing(a)}
+                      onOpenMenu={setMenuEntry}
+                      actions={actions}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -209,6 +180,7 @@ function AccountCard({
           <p className="text-xs text-muted-foreground">
             {account ? ACCOUNT_KIND_LABEL[account.kind] : 'Sem conta definida'}
             {account?.due_day ? ` · vence dia ${account.due_day}` : ''}
+            {account?.archived ? ' · arquivada' : ''}
           </p>
         </div>
         {account && (
@@ -217,6 +189,17 @@ function AccountCard({
           </Button>
         )}
       </header>
+
+      {account && !account.archived && !account.due_day && requiresDueDay(account.kind) && (
+        <button
+          type="button"
+          onClick={onEdit}
+          className="mx-4 mt-3 flex w-[calc(100%-2rem)] items-center gap-2 rounded-xl bg-warning-soft px-3 py-2 text-left text-xs font-medium text-warning-strong hover:bg-warning-soft/70"
+        >
+          <CalendarX className="size-4 shrink-0" aria-hidden />
+          <span className="flex-1">Sem dia de vencimento — toque para definir</span>
+        </button>
+      )}
 
       {/* fatura do mês atual */}
       <div className="px-4 pt-4">

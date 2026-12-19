@@ -18,6 +18,7 @@ import {
 import { ACCOUNT_COLORS, accountKind, nameKey, PERSON_COLORS, pickColor } from '@/domain/naming'
 import type { Account, AccountKind, Person } from '@/domain/types'
 import { cn } from '@/lib/utils'
+import { requiresDueDay } from '@/domain/bills'
 
 function Shell({
   open,
@@ -208,18 +209,24 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
   const [dueDay, setDueDay] = useState(account?.due_day ? String(account.due_day) : '')
   const [archived, setArchived] = useState(account?.archived ?? false)
   const [error, setError] = useState<string | null>(null)
+  const [dueError, setDueError] = useState<string | null>(null)
+  const dueRequired = requiresDueDay(kind)
 
   return (
     <form
       className="mt-2 space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
+        setError(null)
+        setDueError(null)
         const n = name.trim()
         if (!n) return setError('Informe o nome')
         if (accounts.some((a) => a.id !== account?.id && nameKey(a.name) === nameKey(n)))
           return setError('Já existe uma conta com esse nome')
         const d = dueDay ? Number(dueDay) : null
-        if (d != null && (!Number.isInteger(d) || d < 1 || d > 31)) return setError('Dia de vencimento entre 1 e 31')
+        if (d == null && requiresDueDay(kind))
+          return setDueError(`Informe o dia de vencimento ${kind === 'cartao' ? 'do cartão' : 'do empréstimo'}`)
+        if (d != null && (!Number.isInteger(d) || d < 1 || d > 31)) return setDueError('Dia de vencimento entre 1 e 31')
         save.mutate({ id: account?.id ?? crypto.randomUUID(), name: n, kind, color, due_day: d, archived })
         toast.success(account ? 'Conta atualizada' : 'Conta criada')
         onDone()
@@ -246,7 +253,8 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="a-due">
-          Dia de vencimento <span className="font-normal text-muted-foreground">(opcional)</span>
+          Dia de vencimento{' '}
+          <span className="font-normal text-muted-foreground">{dueRequired ? '(obrigatório)' : '(opcional)'}</span>
         </Label>
         <Input
           id="a-due"
@@ -256,8 +264,23 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
           max={31}
           placeholder="Ex.: 10"
           value={dueDay}
-          onChange={(e) => setDueDay(e.target.value)}
+          aria-required={dueRequired}
+          aria-invalid={!!dueError}
+          aria-describedby={dueError ? 'a-due-error' : 'a-due-hint'}
+          onChange={(e) => {
+            setDueDay(e.target.value)
+            setDueError(null)
+          }}
         />
+        {dueError ? (
+          <p id="a-due-error" className="text-xs text-expense-strong">
+            {dueError}
+          </p>
+        ) : (
+          <p id="a-due-hint" className="text-xs text-muted-foreground">
+            Usado para avisar quando a fatura estiver perto de vencer ou atrasada.
+          </p>
+        )}
       </div>
       <div className="space-y-2">
         <span className="text-sm font-medium">Cor</span>

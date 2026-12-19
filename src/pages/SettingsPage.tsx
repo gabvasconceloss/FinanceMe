@@ -1,5 +1,5 @@
-import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import {
   ChevronRight,
   CircleCheck,
@@ -10,7 +10,6 @@ import {
   LogOut,
   Monitor,
   Moon,
-  Plus,
   Share,
   Smartphone,
   SquarePlus,
@@ -22,8 +21,10 @@ import {
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/common/States'
 import { Segmented } from '@/components/common/Segmented'
-import { Avatar } from '@/components/common/Avatar'
-import { AccountSheet, PersonSheet } from '@/components/manage/ManageSheets'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { saveProfile, useProfile, type Profile } from '@/data/profile'
+import { PIX_KIND_LABEL, pixKeyKind } from '@/domain/pix'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/app/auth'
 import { useTheme, type ThemeChoice } from '@/app/theme'
@@ -38,11 +39,9 @@ import {
   markBackupDone,
 } from '@/export/backup'
 import { formatDateBR, toISODate } from '@/domain/months'
-import type { Account, Person } from '@/domain/types'
 import { canInstall, isIOS, isStandalone, promptInstall, subscribeInstall } from '@/lib/install'
 import { friendlyError } from '@/lib/firebase'
 import { cn } from '@/lib/utils'
-import { ACCOUNT_KIND_LABEL } from '@/domain/naming'
 import { pendingCount, useMembers } from '@/data/useMembers'
 
 const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
@@ -53,6 +52,11 @@ const THEMES: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 
 
 export default function SettingsPage() {
+  const { hash } = useLocation()
+  // vindo de "Cadastre sua chave Pix" na cobrança: rola até a seção
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [hash])
   const { theme, setTheme } = useTheme()
   const { signOut, user, isAdmin } = useAuth()
 
@@ -76,8 +80,9 @@ export default function SettingsPage() {
 
       {isAdmin && <UsersLink />}
 
-      <PeopleSection />
-      <AccountsSection />
+      <div id="pix" className="scroll-mt-4">
+        <PixSection />
+      </div>
 
       <Card title="Aparência">
         <Segmented
@@ -257,108 +262,86 @@ function BackupSection() {
   )
 }
 
-/* ───────────────────────── pessoas e contas */
+/* ───────────────────────── chave Pix para cobranças */
 
-function PeopleSection() {
-  const { data: people = [], isPending } = usePeople()
-  const [editing, setEditing] = useState<Person | null | 'new'>(null)
+function PixSection() {
+  const { profile, loading } = useProfile()
+  // o formulário só monta depois de carregar, para começar com o valor salvo
   return (
-    <Card
-      title="Pessoas"
-      action={
-        <Button size="sm" variant="ghost" onClick={() => setEditing('new')}>
-          <Plus aria-hidden /> Nova
-        </Button>
-      }
-    >
-      <ManageList
-        loading={isPending}
-        empty="Nenhuma pessoa cadastrada."
-        items={people.map((p) => ({
-          id: p.id,
-          name: p.name,
-          color: p.color,
-          sub: p.phone ? 'WhatsApp cadastrado' : undefined,
-          archived: p.archived,
-          onClick: () => setEditing(p),
-        }))}
-      />
-      <PersonSheet person={editing === 'new' ? null : editing} open={editing !== null} onClose={() => setEditing(null)} />
+    <Card title="Cobrança por Pix">
+      <p className="mb-4 text-sm text-muted-foreground">
+        A chave vai junto na mensagem de cobrança do WhatsApp, pronta para a pessoa copiar.
+      </p>
+      {loading ? <div className="h-28 animate-pulse rounded-xl bg-muted" /> : <PixForm key={profile.pix_key ?? ''} initial={profile} />}
     </Card>
   )
 }
 
-function AccountsSection() {
-  const { data: accounts = [], isPending } = useAccounts()
-  const [editing, setEditing] = useState<Account | null | 'new'>(null)
-  return (
-    <Card
-      title="Cartões e contas"
-      action={
-        <Button size="sm" variant="ghost" onClick={() => setEditing('new')}>
-          <Plus aria-hidden /> Nova
-        </Button>
-      }
-    >
-      <ManageList
-        loading={isPending}
-        empty="Nenhuma conta cadastrada."
-        items={accounts.map((a) => ({
-          id: a.id,
-          name: a.name,
-          color: a.color,
-          sub: `${ACCOUNT_KIND_LABEL[a.kind]}${a.due_day ? ` · vence dia ${a.due_day}` : ''}`,
-          archived: a.archived,
-          onClick: () => setEditing(a),
-        }))}
-      />
-      <AccountSheet account={editing === 'new' ? null : editing} open={editing !== null} onClose={() => setEditing(null)} />
-    </Card>
-  )
-}
+function PixForm({ initial }: { initial: Profile }) {
+  const [key, setKey] = useState(initial.pix_key ?? '')
+  const [holder, setHolder] = useState(initial.pix_holder ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const kind = pixKeyKind(key)
+  const dirty = key.trim() !== (initial.pix_key ?? '') || holder.trim() !== (initial.pix_holder ?? '')
 
-function ManageList({
-  items,
-  loading,
-  empty,
-}: {
-  items: { id: string; name: string; color: string; sub?: string; archived: boolean; onClick: () => void }[]
-  loading: boolean
-  empty: string
-}) {
-  const [showAll, setShowAll] = useState(false)
-  if (loading) return <div className="h-24 animate-pulse rounded-xl bg-muted" />
-  if (!items.length) return <p className="text-sm text-muted-foreground">{empty}</p>
-  const sorted = [...items].sort((a, b) => Number(a.archived) - Number(b.archived) || a.name.localeCompare(b.name, 'pt-BR'))
-  const visible = showAll ? sorted : sorted.slice(0, 6)
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    const k = key.trim()
+    if (k && !kind) return setError('Não parece uma chave Pix. Use CPF, CNPJ, e-mail, celular ou a chave aleatória.')
+    setSaving(true)
+    try {
+      await saveProfile({ pix_key: k || null, pix_holder: holder.trim() || null })
+      toast.success(k ? 'Chave Pix salva' : 'Chave Pix removida')
+    } catch (err) {
+      toast.error(friendlyError(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
   return (
-    <>
-      <ul className="-mx-2">
-        {visible.map((it) => (
-          <li key={it.id}>
-            <button
-              type="button"
-              onClick={it.onClick}
-              className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              aria-label={`Editar ${it.name}`}
-            >
-              <Avatar name={it.name} color={it.color} className="size-8 text-[10px]" />
-              <span className={cn('min-w-0 flex-1', it.archived && 'opacity-60')}>
-                <span className="block truncate text-sm font-medium">{it.name}</span>
-                {it.sub && <span className="block truncate text-xs text-muted-foreground">{it.sub}</span>}
-              </span>
-              {it.archived && <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">arquivada</span>}
-              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {sorted.length > 6 && (
-        <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? 'Mostrar menos' : `Ver todas (${sorted.length})`}
-        </Button>
-      )}
-    </>
+    <form onSubmit={(e) => void save(e)} noValidate className="space-y-4">
+      <div className="space-y-1.5">
+        <Label htmlFor="pix-key">Chave Pix</Label>
+        <Input
+          id="pix-key"
+          value={key}
+          maxLength={140}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder="CPF, e-mail, celular ou chave aleatória"
+          aria-invalid={!!error}
+          aria-describedby="pix-key-help"
+          onChange={(e) => {
+            setKey(e.target.value)
+            setError(null)
+          }}
+        />
+        <p id="pix-key-help" className={cn('text-xs', error ? 'text-expense-strong' : 'text-muted-foreground')}>
+          {error ?? (key.trim() ? (kind ? `Reconhecida como ${PIX_KIND_LABEL[kind]}` : 'Tipo de chave não reconhecido') : 'Opcional')}
+        </p>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="pix-holder">
+          Nome do titular <span className="font-normal text-muted-foreground">(opcional)</span>
+        </Label>
+        <Input
+          id="pix-holder"
+          value={holder}
+          maxLength={80}
+          autoComplete="name"
+          placeholder="Como aparece no banco"
+          onChange={(e) => setHolder(e.target.value)}
+        />
+        <p className="text-xs text-muted-foreground">Ajuda a pessoa a conferir que o Pix é para você.</p>
+      </div>
+      <Button type="submit" className="w-full" disabled={!dirty || saving}>
+        {saving && <LoaderCircle className="animate-spin" aria-hidden />}
+        Salvar chave Pix
+      </Button>
+    </form>
   )
 }
 

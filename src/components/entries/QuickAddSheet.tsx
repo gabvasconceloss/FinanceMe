@@ -31,6 +31,7 @@ import { formatBRL, splitAmount } from '@/domain/money'
 import { addMonths, dateInMonth, monthDiff, monthFromParam, monthParam, monthShort } from '@/domain/months'
 import type { Entry, EntryType, NewEntry } from '@/domain/types'
 import { cn } from '@/lib/utils'
+import { requiresDueDay } from '@/domain/bills'
 import { useEntryActions } from './useEntryActions'
 
 const schema = z
@@ -126,6 +127,8 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
     register,
     handleSubmit,
     setValue,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: defaults(options, activeMonth) })
 
@@ -160,6 +163,8 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
   }, [income, people, accounts, entries])
 
   const selectedId = income ? personId : accountId
+  const selectedAccount = !income && accountId ? accounts.find((a) => a.id === accountId) : undefined
+  const dueRequired = !!selectedAccount && requiresDueDay(selectedAccount.kind) && !selectedAccount.due_day
   const suggestions = useMemo(
     () =>
       descriptionSuggestions(entries, {
@@ -221,6 +226,17 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
     const m = monthFromParam(v.month)!
     const person_id = v.type === 'receita' ? v.personId : null
     const account_id = v.type === 'despesa' ? v.accountId : null
+
+    // cartão e empréstimo: vencimento obrigatório (do lançamento ou da conta)
+    const debt = account_id ? accounts.find((a) => a.id === account_id) : undefined
+    if (debt && requiresDueDay(debt.kind) && !debt.due_day && !v.dueDate) {
+      setError('dueDate', { message: `Informe o vencimento ${debt.kind === 'cartao' ? 'do cartão' : 'do empréstimo'}` })
+      return
+    }
+    // a conta ainda não tinha dia: aprende com este lançamento, para os próximos meses
+    if (debt && !debt.due_day && v.dueDate) {
+      saveAccount.mutate({ ...debt, due_day: Number(v.dueDate.slice(8, 10)) })
+    }
     const fallbackName =
       (person_id && people.find((p) => p.id === person_id)?.name) ||
       (account_id && accounts.find((a) => a.id === account_id)?.name) ||
@@ -517,9 +533,22 @@ function QuickAddForm({ options, onDone }: { options: QuickAddOptions; onDone: (
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="qa-due">
-              Vencimento <span className="font-normal text-muted-foreground">(opcional)</span>
+              Vencimento{' '}
+              <span className="font-normal text-muted-foreground">{dueRequired ? '(obrigatório)' : '(opcional)'}</span>
             </Label>
-            <Input id="qa-due" type="date" {...register('dueDate')} />
+            <Input
+              id="qa-due"
+              type="date"
+              aria-invalid={!!errors.dueDate}
+              aria-required={dueRequired}
+              aria-describedby={errors.dueDate ? 'qa-due-error' : undefined}
+              {...register('dueDate', { onChange: () => clearErrors('dueDate') })}
+            />
+            {errors.dueDate && (
+              <p id="qa-due-error" className="text-xs text-expense-strong">
+                {errors.dueDate.message}
+              </p>
+            )}
           </div>
         </div>
 

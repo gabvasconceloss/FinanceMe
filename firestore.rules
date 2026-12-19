@@ -68,6 +68,13 @@ service cloud.firestore {
       return d.kind in ['parcelamento', 'recorrente'] && d.type in ['receita', 'despesa'] && isMonth(d.start_month);
     }
 
+    // Preferências (chave Pix para as cobranças)
+    function validSettings(d) {
+      return d.keys().hasOnly(['pix_key', 'pix_holder', 'updated_at'])
+        && (d.get('pix_key', null) == null || (d.pix_key is string && d.pix_key.size() <= 140))
+        && (d.get('pix_holder', null) == null || (d.pix_holder is string && d.pix_holder.size() <= 80));
+    }
+
     // Pedido de acesso: criado pelo próprio usuário (sempre 'pending'),
     // só o administrador muda o status.
     match /members/{uid} {
@@ -102,6 +109,10 @@ service cloud.firestore {
       match /series/{id} {
         allow read, delete: if canUse(uid);
         allow create, update: if canUse(uid) && validSeries(request.resource.data);
+      }
+      match /settings/{id} {
+        allow read, delete: if canUse(uid);
+        allow create, update: if canUse(uid) && validSettings(request.resource.data);
       }
     }
 

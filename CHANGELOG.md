@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.3.0 — 2026-12-19
+
+### Vencimentos
+- Cartão e empréstimo agora exigem **dia de vencimento**, tanto na tela da conta quanto no lançamento rápido.
+  Contas antigas sem dia mostram um aviso para definir.
+- A tela **Mês** mostra os vencimentos logo abaixo do resumo: contas atrasadas (até 60 dias) e as que vencem
+  nos próximos 5 dias, com botão **Paguei**.
+- Na lista de "A pagar", os grupos com conta atrasada ou vencendo sobem para o topo e ficam destacados.
+- Número de contas vencendo no menu **Mês** e no ícone do app instalado.
+
+### Cobrança com Pix
+- Nova seção **Ajustes → Cobrança por Pix**: chave (CPF, CNPJ, e-mail, celular ou aleatória) e nome do titular.
+- A chave vai sozinha numa linha da mensagem do WhatsApp, fácil de copiar. Dá para desligar em cada cobrança.
+
+### Navegação
+- Botão **‹ Voltar** visível nas telas internas (Usuários, Importar e a página de cada pessoa).
+- Pessoas e contas saíram de Ajustes: ficam só em **Pessoas** e **Faturas**, que agora também mostram as arquivadas.
+- O e-mail saiu do rodapé da barra lateral.
+
+### Segurança
+- Regra nova para as preferências (chave Pix). **Publique o `firestore.rules` novo no console do Firebase.**
+
 ## 1.2.0 — 2026-12-18
 
 ### Contas novas

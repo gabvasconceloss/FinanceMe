@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { RefreshCw, TriangleAlert } from 'lucide-react'
+import { Link } from 'react-router'
+import { ChevronLeft, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { friendlyError } from '@/lib/firebase'
@@ -80,16 +81,31 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  back,
   className,
 }: {
   title: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
+  /** tela interna: mostra "‹ Anterior" acima do título */
+  back?: { to: string; label: string }
   className?: string
 }) {
   return (
-    <header className={cn('flex items-end justify-between gap-3 pt-6 pb-4 md:pt-10', className)}>
+    <header className={cn('flex items-end justify-between gap-3 pb-4', back ? 'pt-3 md:pt-6' : 'pt-6 md:pt-10', className)}>
       <div className="min-w-0">
+        {back && (
+          <Link
+            to={back.to}
+            className="-ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pr-3 pl-1 text-sm font-medium text-brand hover:bg-brand-soft focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+            <span>
+              <span className="sr-only">Voltar para </span>
+              {back.label}
+            </span>
+          </Link>
+        )}
         <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>

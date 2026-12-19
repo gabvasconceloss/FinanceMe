@@ -8,8 +8,13 @@ export interface ChargeItem {
   remaining: number
 }
 
+export interface PixInfo {
+  key: string
+  holder?: string | null
+}
+
 /** Mensagem de cobrança pronta (editável antes de enviar) */
-export function buildChargeMessage(personName: string, items: ChargeItem[]): string {
+export function buildChargeMessage(personName: string, items: ChargeItem[], pix?: PixInfo | null): string {
   const total = sumMoney(items.map((i) => i.remaining))
   const firstName = personName.split(' ')[0]
   const lines = items.map((i) => `• ${i.description} (${monthShort(i.month)}): ${formatBRL(i.remaining)}`)
@@ -21,7 +26,16 @@ export function buildChargeMessage(personName: string, items: ChargeItem[]): str
     '',
     `*Total: ${formatBRL(total)}*`,
     '',
-    'Pode me mandar quando der? Obrigado! 🙏',
+    ...(pix?.key.trim()
+      ? [
+          'Pode mandar no Pix quando der:',
+          // a chave fica sozinha na linha para ser fácil de copiar
+          pix.key.trim(),
+          ...(pix.holder?.trim() ? [`(em nome de ${pix.holder.trim()})`] : []),
+          '',
+          'Obrigado! 🙏',
+        ]
+      : ['Pode me mandar quando der? Obrigado! 🙏']),
   ].join('\n')
 }
 

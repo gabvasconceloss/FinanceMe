@@ -42,3 +42,35 @@ export function dueLabel(info: DueInfo): string {
   }
   return ''
 }
+
+/** Atrasos mais antigos que isso não entram nos alertas (provavelmente só não foram marcados) */
+export const ALERT_WINDOW_DAYS = 60
+
+/** Dívidas (cartão e empréstimo) precisam de dia de vencimento */
+export const requiresDueDay = (kind: Account['kind']) => kind === 'cartao' || kind === 'emprestimo'
+
+/** Cartões e empréstimos ativos que ainda não têm dia de vencimento */
+export function accountsMissingDueDay<T extends Pick<Account, 'kind' | 'due_day' | 'archived'>>(accounts: T[]): T[] {
+  return accounts.filter((a) => !a.archived && requiresDueDay(a.kind) && !a.due_day)
+}
+
+export interface BillAlert {
+  entry: Entry
+  due: DueInfo
+}
+
+/** Contas a pagar atrasadas (até ALERT_WINDOW_DAYS) ou vencendo nos próximos dias, da mais urgente para a menos */
+export function billAlerts(
+  entries: Entry[],
+  accounts: Map<string, Pick<Account, 'due_day'>>,
+  today: ISODate,
+): BillAlert[] {
+  const out: BillAlert[] = []
+  for (const entry of entries) {
+    if (entry.type !== 'despesa' || entry.status === 'concluido') continue
+    const due = dueInfo(entry, entry.account_id ? accounts.get(entry.account_id) : null, today)
+    if (!due) continue
+    if (due.state === 'vencendo' || (due.state === 'atrasada' && due.days >= -ALERT_WINDOW_DAYS)) out.push({ entry, due })
+  }
+  return out.sort((a, b) => a.due.days - b.due.days)
+}

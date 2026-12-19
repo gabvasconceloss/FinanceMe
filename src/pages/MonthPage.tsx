@@ -11,18 +11,20 @@ import { EmptyState, ErrorState, ListSkeleton, PageSkeleton } from '@/components
 import { Segmented } from '@/components/common/Segmented'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { addMonths, currentMonthKey, monthLabel, monthName, parseMonthKey } from '@/domain/months'
+import { addMonths, currentMonthKey, monthLabel, monthName, parseMonthKey, todayISO } from '@/domain/months'
 import { filterEntries, groupEntries, type StatusFilter } from '@/domain/selectors'
 import { summarize } from '@/domain/summary'
 import { formatBRL } from '@/domain/money'
 import type { Entry, EntryType } from '@/domain/types'
 import { cn } from '@/lib/utils'
+import { accountsMissingDueDay, billAlerts, dueInfo, type DueState } from '@/domain/bills'
+import { DueAlerts, MissingDueDay } from '@/components/bills/DueAlerts'
 
 export default function MonthPage() {
   const { activeMonth, setActiveMonth, openQuickAdd } = useUI()
   const entriesQ = useEntries()
   usePeople()
-  useAccounts()
+  const accountsQ = useAccounts()
   const people = usePeopleMap()
   const accounts = useAccountsMap()
   const actions = useEntryActions()
@@ -45,7 +47,25 @@ export default function MonthPage() {
     [monthEntries, filter, query, people, accounts],
   )
   const incomeGroups = useMemo(() => groupEntries(visible, 'receita', people, accounts), [visible, people, accounts])
-  const expenseGroups = useMemo(() => groupEntries(visible, 'despesa', people, accounts), [visible, people, accounts])
+  const today = todayISO()
+  // pagamentos com vencimento perto ou atrasado sobem para o topo e ficam destacados
+  const urgency = useMemo(() => {
+    const m = new Map<string, DueState>()
+    for (const e of monthEntries) {
+      if (e.type !== 'despesa' || e.status === 'concluido') continue
+      const d = dueInfo(e, e.account_id ? accounts.get(e.account_id) : null, today)
+      if (!d || (d.state !== 'atrasada' && d.state !== 'vencendo')) continue
+      const k = e.account_id ?? '__none__'
+      if (m.get(k) !== 'atrasada') m.set(k, d.state)
+    }
+    return m
+  }, [monthEntries, accounts, today])
+  const expenseGroups = useMemo(() => {
+    const rank = (k: string) => ({ atrasada: 0, vencendo: 1 })[urgency.get(k) as 'atrasada' | 'vencendo'] ?? 2
+    return groupEntries(visible, 'despesa', people, accounts).sort((a, b) => rank(a.key) - rank(b.key))
+  }, [visible, people, accounts, urgency])
+  const alerts = useMemo(() => billAlerts(entriesQ.data ?? [], accounts, today), [entriesQ.data, accounts, today])
+  const missingDue = useMemo(() => accountsMissingDueDay(accountsQ.data ?? []), [accountsQ.data])
 
   // mantém o item do menu atualizado se ele mudar enquanto o menu está aberto
   const liveMenuEntry = menuEntry ? ((entriesQ.data ?? []).find((e) => e.id === menuEntry.id) ?? null) : null
@@ -120,6 +140,12 @@ export default function MonthPage() {
           <div className="space-y-3">
             <HeroCard totals={totals} />
             <StatRow totals={totals} />
+            {isCurrent && (
+              <div className="space-y-3 pt-3">
+                <DueAlerts alerts={alerts} accounts={accounts} onPaid={actions.toggle} />
+                <MissingDueDay accounts={missingDue} to="/faturas" />
+              </div>
+            )}
           </div>
         )}
       </motion.div>
@@ -202,7 +228,15 @@ export default function MonthPage() {
                   onAdd={() => openQuickAdd({ type: 'despesa', month: activeMonth })}
                 >
                   {expenseGroups.map((g) => (
-                    <EntryGroupCard key={g.key} group={g} type="despesa" accounts={accounts} actions={actions} onOpenMenu={setMenuEntry} />
+                    <EntryGroupCard
+                      key={g.key}
+                      group={g}
+                      type="despesa"
+                      accounts={accounts}
+                      actions={actions}
+                      onOpenMenu={setMenuEntry}
+                      urgency={urgency.get(g.key)}
+                    />
                   ))}
                 </Section>
               </>

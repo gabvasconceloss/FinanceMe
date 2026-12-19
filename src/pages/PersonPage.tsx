@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, Layers, MessageCircle, Pencil, Plus } from 'lucide-react'
+import { Layers, MessageCircle, Pencil, Plus } from 'lucide-react'
 import { EmptyState, ListSkeleton, PageHeader } from '@/components/common/States'
 import { Avatar } from '@/components/common/Avatar'
 import { Button } from '@/components/ui/button'
@@ -84,17 +84,11 @@ export default function PersonPage() {
           </span>
         }
         subtitle={person.phone ?? undefined}
+        back={{ to: '/pessoas', label: 'Pessoas' }}
         actions={
-          <>
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/pessoas" aria-label="Voltar para Pessoas">
-                <ArrowLeft />
-              </Link>
-            </Button>
-            <Button variant="ghost" size="icon" aria-label={`Editar ${person.name}`} onClick={() => setEditing(true)}>
-              <Pencil />
-            </Button>
-          </>
+          <Button variant="ghost" size="icon" aria-label={`Editar ${person.name}`} onClick={() => setEditing(true)}>
+            <Pencil />
+          </Button>
         }
       />
 
